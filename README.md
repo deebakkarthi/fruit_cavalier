@@ -6,6 +6,8 @@
 
 Team: Epsilon
 
+- Eric Weng (qgt7zm)
+
 ## Reports
 
 - Milestone 1 (TBA)

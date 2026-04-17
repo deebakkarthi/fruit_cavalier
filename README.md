@@ -7,6 +7,7 @@
 Team: Epsilon
 
 - Eric Weng (qgt7zm)
+- Kenny Duong (tna5vw)
 
 ## Reports
 

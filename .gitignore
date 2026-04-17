@@ -1,0 +1,18 @@
+# Build Outputs
+*.d
+*.dep
+*.o
+Listings/
+Objects/
+
+# Keil 4/5 Files
+# *.uvprojx
+# *.uvproj
+*.uvoptx
+*.uvopt
+*.uvguix.*
+*.uvgui.*
+*.scvd
+
+# org Files
+*~

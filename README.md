@@ -10,6 +10,6 @@ Team: Epsilon
 
 ## Reports
 
-- Milestone 1 (TBA)
+- [Milestone 1](report_milestone1.md)
 - Milestone 2 (TBA)
 - Final (TBA)

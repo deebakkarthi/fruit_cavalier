@@ -9,6 +9,7 @@ Team: Epsilon
 - Eric Weng (qgt7zm)
 - Kenny Duong (tna5vw)
 - Isaias Guillen (gvg9ca)
+- Deebakkarthi Chinnasame Rani (brg8ve)
 
 ## Reports
 

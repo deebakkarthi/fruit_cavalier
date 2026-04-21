@@ -55,6 +55,14 @@ struct Sema4 {
 };
 typedef struct Sema4 Sema4Type;
 
+// Functions implemented in assembly files
+void OS_DisableInterrupts(void); // Disable interrupts
+void OS_EnableInterrupts(void); // Enable interrupts
+long StartCritical(void); // previous I bit, disable interrupts
+void EndCritical(long sr); // restore I bit to previous value
+void WaitForInterrupt(void); // low power mode
+void StartOS(void);
+
 // ******** OS_Init ************
 // initialize operating system, disable interrupts until OS_Launch
 // initialize OS controlled I/O: serial, ADC, systick, LaunchPad I/O and timers

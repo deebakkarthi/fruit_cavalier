@@ -30,14 +30,6 @@
 #include "UART.h"
 #include "joystick.h"
 
-// Functions implemented in assembly files
-void OS_DisableInterrupts(void); // Disable interrupts
-void OS_EnableInterrupts(void); // Enable interrupts
-long StartCritical(void); // previous I bit, disable interrupts
-void EndCritical(long sr); // restore I bit to previous value
-void WaitForInterrupt(void); // low power mode
-void StartOS(void);
-
 // Periodic task function pointers
 void (*PeriodicTask1)(void);
 void (*PeriodicTask2)(void);

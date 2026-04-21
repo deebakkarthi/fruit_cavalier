@@ -18,6 +18,7 @@
 #include "joystick.h"
 #include "PORTE.h"
 #include "config.h"
+#include "game.h"
 
 // Constants
 #define BGCOLOR LCD_BLACK

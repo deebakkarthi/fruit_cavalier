@@ -1,0 +1,14 @@
+CompileFlags:
+  Add: [
+    -resource-dir=C:\Keil_v5\ARM\ARM_5.06_b960, --std=gnu99,
+    -I C:\Keil_v5\ARM\RV31\INC ,
+    -I C:\Keil_v5\ARM\CMSIS\Include ,
+    -I C:\Keil_v5\ARM\INC\TI\TM4C123,
+    -D__EVAL,
+    -D__MICTOLIB,
+    -DTM4C123GH6PM,
+    --target=arm,
+    -mcpu=cortex-m4,
+    -xc,
+    -fdeclspec
+]

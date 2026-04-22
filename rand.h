@@ -3,7 +3,6 @@
 // Team Epsilon 4/21/2026
 
 #include <stdint.h>
-#include "os.h"
 
 #ifndef _RAND_H_
 #define _RAND_H_

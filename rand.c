@@ -5,6 +5,8 @@
 
 #include <stdint.h>
 #include "rand.h"
+#include "os.h"
+#include "config.h"
 
 // Macros
 
@@ -51,4 +53,38 @@ int32_t Random_Next_Range(int32_t min, int32_t max) {
 }
 
 #if WHICH_ALG == lcgAlg
+#endif
+
+// Test Functions
+#if WHICH_MAIN == randMain
+uint32_t sum, rand, time;
+int samples = 100000;
+int trials = 10;
+
+void ThreadFunc() {
+	uint32_t start, end;
+	for (int j = 0; j < trials; j++) {
+		Random_Set_Seed(j); // Test with different seeds
+		start = OS_Time();
+		
+		for (int i = 0; i < samples; i++) {
+			rand = Random_Next_Range(0, 10);
+			sum += rand;
+		}
+		
+		end = OS_Time();
+		time += OS_TimeDifference(start, end);
+	}
+	// Calculate the average in the watch window with (float) sum / (samples * trials)
+	// Expected value = (min + max - 1) / 2 = 4.5
+}
+
+int main() {
+	OS_Init(); // initialize, disable interrupts
+	OS_AddThread(&ThreadFunc, 128, 3); // add thread
+
+	OS_Launch(TIME_2MS); // doesn't return, interrupts enabled in here
+	return 0;
+}
+
 #endif

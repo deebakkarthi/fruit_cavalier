@@ -118,7 +118,7 @@ void ThreadFunc()
 {
 	uint32_t start, end;
 	for (int j = 0; j < trials; j++) {
-		Random_Set_Seed(j); // Test with different seeds
+		Random_Set_Seed(OS_Time() + j); // Test with different seeds
 		start = OS_Time();
 
 		for (int i = 0; i < samples; i++) {

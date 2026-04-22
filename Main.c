@@ -19,6 +19,7 @@
 #include "PORTE.h"
 #include "config.h"
 #include "game.h"
+#include "rand.h"
 
 // Constants
 #define BGCOLOR LCD_BLACK
@@ -386,6 +387,12 @@ void CrossHair_Init(void)
 	BSP_Joystick_Input(&origin[0], &origin[1], &select);
 }
 
+// Initialize the random seed from some source of entropy
+void Random_Init(void)
+{
+	Random_Set_Seed(OS_Time());
+}
+
 //******************* Main Function**********
 #if WHICH_MAIN == gameMain
 int main(void)
@@ -393,6 +400,7 @@ int main(void)
 	OS_Init(); // initialize, disable interrupts
 	Device_Init();
 	CrossHair_Init();
+	Random_Init();
 	DataLost = 0; // lost data between producer and consumer
 	NumSamples = 0;
 	MaxJitter = 0; // in 1us units

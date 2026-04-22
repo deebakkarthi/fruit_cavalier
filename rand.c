@@ -21,19 +21,29 @@
  * Source: https://en.wikipedia.org/wiki/Xorshift
  */
 #define xorshiftAlg 1
-//#define xorwow
 
+/*
+ * Which RNG algorithm to use
+ */
 #define WHICH_ALG xorshiftAlg
 
+// Whether to use rejection sampling to debias generators (slower)
+// Only needed if bounded range is large compared to raw sample space
+//#define rejection
+
+// Variables and Constants
+static uint32_t state = 1;
+
+#if WHICH_ALG == xorshiftAlg
+#define xorInc  362437
+//#define xorwow  // Use the xorwow extension (slower)
+
+static uint32_t counter = xorInc;
+#else
 #define lcgMod  (2 << 30) - 1 // 2^31 - 1
 #define lcgMult 8271
 #define lcgInc  0
-#define xorInc  362437
-
-// Variables
-
-static uint32_t state = 1;
-static uint32_t counter = xorInc;
+#endif
 
 // Functions
 
@@ -75,11 +85,21 @@ uint32_t Random_Next() {
 // Note that we prefer an unbiased (uniform) and quick (few or no divisions) bounding method
 // Source: https://pcg-random.org/posts/bounded-rands.html
 int32_t Random_Next_Range(int32_t min, int32_t max) {
-	int32_t range, random;
-	range = max - min;
+	uint32_t next;
+	uint32_t range = max - min;
+#ifdef rejection
+	uint32_t remainder;
+	// Method 2 Modulus + Rejection Sampling (unbiased)
+	do {
+		next = Random_Next();
+		remainder = next % range;
+	} while (next - remainder > (uint32_t) (-range));
+	return remainder + min;
+#else
 	// Method 1: Modulus (biased)
-	random = (int32_t) (Random_Next() % range) + min;
-	return random + min;
+	next = (int32_t) (Random_Next() % range);
+	return next + min;
+#endif	
 }
 
 #if WHICH_ALG == lcgAlg

@@ -19,7 +19,7 @@ void Random_Set_Seed(uint32_t seed);
  * Generate the next raw random number, unbounded.
  * Returns an unsigned integer.
  */
-uint32_t Random_Next();
+uint32_t Random_Next(void);
 
 /*
  * Generate the next random number, bounded to [min, max).

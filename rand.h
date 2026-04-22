@@ -1,5 +1,6 @@
 // rand.h
 // Provides pseudorandom number generation functions
+// See more: https://en.wikipedia.org/wiki/List_of_random_number_generators
 // Team Epsilon 4/21/2026
 
 #include <stdint.h>

@@ -14,29 +14,59 @@
  * The linear congruential generator (LGC) algorithm
  * Source: https://en.wikipedia.org/wiki/Linear_congruential_generator
  */
-#define lcgAlg  0
+#define lcgAlg 0
 
-#define WHICH_ALG lcgAlg
+/*
+ * The xorshift linear-feedback shift register (LFSR) algorithm
+ * Source: https://en.wikipedia.org/wiki/Xorshift
+ */
+#define xorshiftAlg 1
+//#define xorwow
+
+#define WHICH_ALG xorshiftAlg
 
 #define lcgMod  (2 << 30) - 1 // 2^31 - 1
 #define lcgMult 8271
 #define lcgInc  0
+#define xorInc  362437
 
 // Variables
 
 static uint32_t state = 1;
+static uint32_t counter = xorInc;
 
 // Functions
 
 void Random_Set_Seed(uint32_t seed) {
+	// We probably don't need to protect this function since it is only called on (re)start
+	// However it could be possible that a cube thread races with the restart thread
+	long sr = StartCritical();
+#if WHICH_ALG == xorshiftAlg
+	if (seed == 0) {
+		// Note that xorshift state must never be zero
+		seed = 0xdeadbeef;
+	}
+#endif
 	state = seed;
+	EndCritical(sr);
 }
 
 uint32_t Random_Next() {
 	uint32_t next;
 	// Must be thread safe since multiple cubes may modify state
 	long sr = StartCritical();
+#if WHICH_ALG == xorshiftAlg
+	next = state;
+	next ^= next << 13;
+	next ^= next >> 17;
+  next ^= next << 5;
+#ifdef xorwow
+	next += counter; // Xorwow: Add a non-linear scrambler
+	counter += xorInc;
+#endif
+#else // Default LCG
 	next = ((lcgMult * state) + lcgInc) % lcgMod;
+#endif
 	state = next;
 	EndCritical(sr);
 	return next;

@@ -1,0 +1,31 @@
+// rand.h
+// Provides pseudorandom number generation functions
+// Team Epsilon 4/21/2026
+
+#include <stdint.h>
+#include "os.h"
+
+#ifndef _RAND_H_
+#define _RAND_H_
+
+// Functions
+
+/*
+ * Set the seed for the random number generator.
+ */
+void Random_Set_Seed(uint32_t seed);
+
+/*
+ * Generate the next raw random number, unbounded.
+ * Returns an unsigned integer.
+ */
+uint32_t Random_Next();
+
+/*
+ * Generate the next random number, bounded to [min, max).
+ * Note that min is inclusive and max is exclusive.
+ * Returns a signed integer.
+ */
+int32_t Random_Next_Range(int32_t min, int32_t max);
+
+#endif

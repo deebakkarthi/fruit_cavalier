@@ -23,7 +23,7 @@
 #define xorshiftAlg 1
 
 /*
- * Which RNG algorithm to use
+ * Which RNG algorithm to use (xorshift is faster and more accurate)
  */
 #define WHICH_ALG xorshiftAlg
 
@@ -35,19 +35,20 @@
 static uint32_t state = 1;
 
 #if WHICH_ALG == xorshiftAlg
-#define xorInc  362437
+#define xorInc 362437
 //#define xorwow  // Use the xorwow extension (slower)
 
 static uint32_t counter = xorInc;
 #else
-#define lcgMod  (2 << 30) - 1 // 2^31 - 1
+#define lcgMod (2 << 30) - 1 // 2^31 - 1
 #define lcgMult 8271
-#define lcgInc  0
+#define lcgInc 0
 #endif
 
 // Functions
 
-void Random_Set_Seed(uint32_t seed) {
+void Random_Set_Seed(uint32_t seed)
+{
 	// We probably don't need to protect this function since it is only called on (re)start
 	// However it could be possible that a cube thread races with the restart thread
 	long sr = StartCritical();
@@ -61,7 +62,8 @@ void Random_Set_Seed(uint32_t seed) {
 	EndCritical(sr);
 }
 
-uint32_t Random_Next() {
+uint32_t Random_Next()
+{
 	uint32_t next;
 	// Must be thread safe since multiple cubes may modify state
 	long sr = StartCritical();
@@ -69,7 +71,7 @@ uint32_t Random_Next() {
 	next = state;
 	next ^= next << 13;
 	next ^= next >> 17;
-  next ^= next << 5;
+	next ^= next << 5;
 #ifdef xorwow
 	next += counter; // Xorwow: Add a non-linear scrambler
 	counter += xorInc;
@@ -84,7 +86,8 @@ uint32_t Random_Next() {
 
 // Note that we prefer an unbiased (uniform) and quick (few or no divisions) bounding method
 // Source: https://pcg-random.org/posts/bounded-rands.html
-int32_t Random_Next_Range(int32_t min, int32_t max) {
+int32_t Random_Next_Range(int32_t min, int32_t max)
+{
 	uint32_t next;
 	uint32_t range = max - min;
 #ifdef rejection
@@ -93,13 +96,13 @@ int32_t Random_Next_Range(int32_t min, int32_t max) {
 	do {
 		next = Random_Next();
 		remainder = next % range;
-	} while (next - remainder > (uint32_t) (-range));
+	} while (next - remainder > (uint32_t)(-range));
 	return remainder + min;
 #else
 	// Method 1: Modulus (biased)
-	next = (int32_t) (Random_Next() % range);
+	next = (int32_t)(Random_Next() % range);
 	return next + min;
-#endif	
+#endif
 }
 
 #if WHICH_ALG == lcgAlg
@@ -111,17 +114,18 @@ uint32_t sum, rand, time;
 int samples = 100000;
 int trials = 10;
 
-void ThreadFunc() {
+void ThreadFunc()
+{
 	uint32_t start, end;
 	for (int j = 0; j < trials; j++) {
 		Random_Set_Seed(j); // Test with different seeds
 		start = OS_Time();
-		
+
 		for (int i = 0; i < samples; i++) {
 			rand = Random_Next_Range(0, 10);
 			sum += rand;
 		}
-		
+
 		end = OS_Time();
 		time += OS_TimeDifference(start, end);
 	}
@@ -129,7 +133,8 @@ void ThreadFunc() {
 	// Expected value = (min + max - 1) / 2 = 4.5
 }
 
-int main() {
+int main()
+{
 	OS_Init(); // initialize, disable interrupts
 	OS_AddThread(&ThreadFunc, 128, 3); // add thread
 

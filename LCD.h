@@ -255,8 +255,9 @@ void BSP_LCD_Drawaxes(uint16_t axisColor, uint16_t bgColor, char *xLabel,
 //        color1 16-bit color for the point, which can be produced by BSP_LCD_Color565()
 // Output: none
 // Assumes: BSP_LCD_Init() and BSP_LCD_Drawaxes() have been called
-void BSP_LCD_PlotPoint(int32_t data1, uint16_t color1);
+void BSP_LCD_PlotPoint(int32_t data1, uint16_t color1, int16_t bgColor);
 
+void BSP_LCD_OutputInit(void);
 
 // ------------BSP_LCD_PlotIncrement------------
 // Increment the plot between subsequent calls to

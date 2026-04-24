@@ -112,6 +112,11 @@ void Random_Position(int32_t *pos)
 	pos[1] = Random_Next_Range(0, GRID_ROWS);
 }
 
+int32_t Random_Direction(void)
+{
+	return Random_Next_Range(0, NUM_DIRECTIONS);
+}
+
 #if WHICH_ALG == lcgAlg
 #endif
 

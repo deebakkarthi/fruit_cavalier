@@ -34,4 +34,9 @@ int32_t Random_Next_Range(int32_t min, int32_t max);
  */
 void Random_Position(int32_t *pos);
 
+/*
+ * Generate a random cardinal direction. Returns a signed integer.
+ */
+int32_t Random_Direction(void);
+
 #endif

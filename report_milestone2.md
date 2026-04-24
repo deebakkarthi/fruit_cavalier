@@ -22,7 +22,7 @@ Date: Fri 4/24/25
 4. Cubes, collision, restart: Isaias & Eric
 5. Sound: Isaias & Kenny
 6. Deadlock prevention: Deebak & Eric
-7. Bonus: All members
+7. Bonus: All members (first come, first serve)
 8. Video: All members
 9. Slides: All members
 10. Report: All members
@@ -43,6 +43,8 @@ Date: Fri 4/24/25
 - How large do we want playable area to be? (see [grid diagram](grid.png))
 - Keep all of crosshair inside playable area to avoid overlapping with UI panel
 - Scheduling: Give priority to player input, then UI, possibly use aging
+- Need to decide whether we want signed or unsigned random values
+- Make sure to announce pushes and merges so group members don't fork stale code
 
 ### Bonus Ideas
 - Click on blocks to break them

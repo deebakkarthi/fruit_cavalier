@@ -398,8 +398,11 @@ void Random_Init(void)
 int main(void)
 {
 	OS_Init(); // initialize, disable interrupts
-	Device_Init();
-	CrossHair_Init();
+	UART_Init();
+	BSP_LCD_OutputInit();
+	BSP_Joystick_Init();
+	BSP_LCD_FillScreen(BGCOLOR);
+	BSP_Joystick_Input(&origin[0], &origin[1], &select);
 	Random_Init();
 	DataLost = 0; // lost data between producer and consumer
 	NumSamples = 0;

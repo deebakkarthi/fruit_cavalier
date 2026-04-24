@@ -597,11 +597,11 @@ void static commonInit(const uint8_t *cmdList)
 	}; // allow time for clocks to stabilize
 	GPIO_PORTF_LOCK_R = 0x4C4F434B; // 2a) unlock GPIO Port F
 	GPIO_PORTF_CR_R = 0x1F; // allow changes to PF4-0
-		// 2b) no need to unlock PF4, PB7, PB4, or PA4
+	// 2b) no need to unlock PF4, PB7, PB4, or PA4
 	GPIO_PORTF_AMSEL_R &= ~0x11; // 3a) disable analog on PF4,0
 	GPIO_PORTB_AMSEL_R &= ~0x90; // 3b) disable analog on PB7,4
 	GPIO_PORTA_AMSEL_R &= ~0x10; // 3c) disable analog on PA4
-		// 4a) configure PF4,0 as GPIO
+	// 4a) configure PF4,0 as GPIO
 	GPIO_PORTF_PCTL_R = (GPIO_PORTF_PCTL_R & 0xFFF0FFF0) + 0x00000000;
 	// 4b) configure PB7,4 as SSI
 	GPIO_PORTB_PCTL_R = (GPIO_PORTB_PCTL_R & 0x0FF0FFFF) + 0x20020000;
@@ -632,7 +632,7 @@ void static commonInit(const uint8_t *cmdList)
 	};
 	SSI2_CR1_R &= ~SSI_CR1_SSE; // disable SSI
 	SSI2_CR1_R &= ~SSI_CR1_MS; // master mode
-		// configure for clock from source PIOSC for baud clock source
+	// configure for clock from source PIOSC for baud clock source
 	SSI2_CC_R = (SSI2_CC_R & ~SSI_CC_CS_M) + SSI_CC_CS_PIOSC;
 	// clock divider for 4 MHz SSIClk (16 MHz PIOSC/4)
 	// PIOSC/(CPSDVSR*(1+SCR))

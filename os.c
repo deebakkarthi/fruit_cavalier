@@ -95,7 +95,7 @@ void OS_Init(void)
 
 	NVIC_ST_CTRL_R = 0; // disable SysTick during setup
 	NVIC_ST_CURRENT_R = 0; // any write to current clears it
-		// lowest PRI so only foreground interrupted
+	// lowest PRI so only foreground interrupted
 	NVIC_SYS_PRI3_R = (NVIC_SYS_PRI3_R & 0x00FFFFFF) |
 			  0xE0000000; // priority 7
 }
@@ -502,15 +502,15 @@ void InitTimer1A(unsigned long period, uint32_t priority)
 	} // allow time for clock to stabilize
 
 	TIMER1_CTL_R &= ~TIMER_CTL_TAEN; // 1) disable timer1A during setup
-		// 2) configure for 32-bit timer mode
+	// 2) configure for 32-bit timer mode
 	TIMER1_CFG_R = TIMER_CFG_32_BIT_TIMER;
 	// 3) configure for periodic mode, default down-count settings
 	TIMER1_TAMR_R = TIMER_TAMR_TAMR_PERIOD;
 	TIMER1_TAILR_R = period - 1; // 4) reload value
-		// 5) clear timer1A timeout flag
+	// 5) clear timer1A timeout flag
 	TIMER1_ICR_R = TIMER_ICR_TATOCINT;
 	TIMER1_IMR_R |= TIMER_IMR_TATOIM; // 6) arm timeout interrupt
-		// 7) priority shifted to bits 15-13 for timer1A
+	// 7) priority shifted to bits 15-13 for timer1A
 	NVIC_PRI5_R = (NVIC_PRI5_R & 0xFFFF00FF) | (priority << 13); //3
 	NVIC_EN0_R = NVIC_EN0_INT21; // 8) enable interrupt 21 in NVIC
 	TIMER1_TAPR_R = 0;
@@ -536,15 +536,15 @@ void InitTimer2A(unsigned long period)
 	} // allow time for clock to stabilize
 
 	TIMER2_CTL_R &= ~TIMER_CTL_TAEN; // 1) disable timer2A during setup
-		// 2) configure for 32-bit timer mode
+	// 2) configure for 32-bit timer mode
 	TIMER2_CFG_R = TIMER_CFG_32_BIT_TIMER;
 	// 3) configure for periodic mode, default down-count settings
 	TIMER2_TAMR_R = TIMER_TAMR_TAMR_PERIOD;
 	TIMER2_TAILR_R = period - 1; // 4) reload value
-		// 5) clear timer2A timeout flag
+	// 5) clear timer2A timeout flag
 	TIMER2_ICR_R = TIMER_ICR_TATOCINT;
 	TIMER2_IMR_R |= TIMER_IMR_TATOIM; // 6) arm timeout interrupt
-		// 7) priority shifted to bits 31-29 for timer2A
+	// 7) priority shifted to bits 31-29 for timer2A
 	NVIC_PRI5_R = (NVIC_PRI5_R & 0x00FFFFFF) | (2 << 29);
 	NVIC_EN0_R = NVIC_EN0_INT23; // 8) enable interrupt 23 in NVIC
 	TIMER2_TAPR_R = 0;
@@ -592,15 +592,15 @@ void InitTimer3A(void)
 	} // allow time for clock to stabilize
 
 	TIMER3_CTL_R &= ~TIMER_CTL_TAEN; // 1) disable timer3A during setup
-		// 2) configure for 32-bit timer mode
+	// 2) configure for 32-bit timer mode
 	TIMER3_CFG_R = TIMER_CFG_32_BIT_TIMER;
 	// 3) configure for periodic mode, default down-count settings
 	TIMER3_TAMR_R = TIMER_TAMR_TAMR_PERIOD;
 	TIMER3_TAILR_R = 0xFFFFFFFF - 1; // 4) reload value
-		// 5) clear timer3A timeout flag
+	// 5) clear timer3A timeout flag
 	TIMER3_ICR_R = TIMER_ICR_TATOCINT;
 	TIMER3_IMR_R |= TIMER_IMR_TATOIM; // 6) arm timeout interrupt
-		// 7) priority shifted to bits for timer3A
+	// 7) priority shifted to bits for timer3A
 	NVIC_PRI8_R = (NVIC_PRI8_R & 0x00FFFFFF) | (1 << 29); //1
 	NVIC_EN1_R = NVIC_EN1_INT35; // 8) enable interrupt 35 in NVIC
 	TIMER3_TAPR_R = 0;
@@ -625,15 +625,15 @@ void InitTimer4A(uint32_t period, uint32_t priority)
 	} // allow time for clock to stabilize
 
 	TIMER4_CTL_R &= ~TIMER_CTL_TAEN; // 1) disable timer4A during setup
-		// 2) configure for 32-bit timer mode
+	// 2) configure for 32-bit timer mode
 	TIMER4_CFG_R = TIMER_CFG_32_BIT_TIMER;
 	// 3) configure for periodic mode, default down-count settings
 	TIMER4_TAMR_R = TIMER_TAMR_TAMR_PERIOD;
 	TIMER4_TAILR_R = period - 1; // 4) reload value
-		// 5) clear timer4A timeout flag
+	// 5) clear timer4A timeout flag
 	TIMER4_ICR_R = TIMER_ICR_TATOCINT;
 	TIMER4_IMR_R |= TIMER_IMR_TATOIM; // 6) arm timeout interrupt
-		// 7) priority shifted to bits 15-13 for timer1A
+	// 7) priority shifted to bits 15-13 for timer1A
 	NVIC_PRI17_R = (NVIC_PRI17_R & 0xFF00FFFF) | (priority << 21); //3
 	NVIC_EN2_R = NVIC_EN2_INT70; // 8) enable interrupt 70 in NVIC
 	TIMER4_TAPR_R = 0;
@@ -659,9 +659,9 @@ void ButtonOneInit(uint8_t priority)
 	SYSCTL_RCGCGPIO_R |= 0x00000008; // 1) activate clock for Port D
 	while ((SYSCTL_PRGPIO_R & 0x08) == 0) {
 	}; // allow time for clock to stabilize
-		// 2) no need to unlock PD6
+	// 2) no need to unlock PD6
 	GPIO_PORTD_AMSEL_R &= ~0x40; // 3) disable analog on PD6
-		// 4) configure PD6 as GPIO
+	// 4) configure PD6 as GPIO
 	GPIO_PORTD_PCTL_R = (GPIO_PORTD_PCTL_R & 0xF0FFFFFF) + 0x00000000;
 	GPIO_PORTD_DIR_R &= ~0x40; // 5) make PD6 input
 	GPIO_PORTD_AFSEL_R &= ~0x40; // 6) disable alt funct on PD6
@@ -687,7 +687,7 @@ void ButtonTwoInit(uint8_t priority)
 	GPIO_PORTD_LOCK_R = 0x4C4F434B; // 2) unlock GPIO Port D
 	GPIO_PORTD_CR_R = 0xFF; // allow changes to PD7-0
 	GPIO_PORTD_AMSEL_R &= ~0x80; // 3) disable analog on PD7
-		// 4) configure PD7 as GPIO
+	// 4) configure PD7 as GPIO
 	GPIO_PORTD_PCTL_R = (GPIO_PORTD_PCTL_R & 0x0FFFFFFF) + 0x00000000;
 	GPIO_PORTD_DIR_R &= ~0x80; // 5) make PD6 input
 	GPIO_PORTD_AFSEL_R &= ~0x80; // 6) disable alt funct on PD7

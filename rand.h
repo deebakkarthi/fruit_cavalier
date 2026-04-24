@@ -28,4 +28,10 @@ uint32_t Random_Next(void);
  */
 int32_t Random_Next_Range(int32_t min, int32_t max);
 
+/*
+ * Generate a random xy-position, with each component bounded to [0, GRID_SIZE).
+ * Note that this function assumes the array is at least two elements long.
+ */
+void Random_Position(int32_t *pos);
+
 #endif

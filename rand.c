@@ -7,6 +7,7 @@
 #include "rand.h"
 #include "os.h"
 #include "config.h"
+#include "game.h"
 
 // Macros
 
@@ -103,6 +104,12 @@ int32_t Random_Next_Range(int32_t min, int32_t max)
 	next = (int32_t)(Random_Next() % range);
 	return next + min;
 #endif
+}
+
+void Random_Position(int32_t *pos)
+{
+	pos[0] = Random_Next_Range(0, GRID_COLS);
+	pos[1] = Random_Next_Range(0, GRID_ROWS);
 }
 
 #if WHICH_ALG == lcgAlg

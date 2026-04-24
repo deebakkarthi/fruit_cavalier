@@ -6,7 +6,8 @@
 #ifndef _CONFIG_H_
 #define _CONFIG_H_
 
-#define gameMain 0
+#define gameMain 0 // Main.c
+#define randMain 1 // rand.c
 
 /*
  * Which main method to use

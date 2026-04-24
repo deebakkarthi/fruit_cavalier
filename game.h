@@ -44,11 +44,11 @@
 /*
  * The negative-x direction
  */
-#define UP    0
+#define UP 0
 /*
  * The negative-y direction
  */
-#define LEFT  1
+#define LEFT 1
 
 /*
  * The positive-y direction
@@ -58,7 +58,7 @@
 /*
  * The positive-x direction
  */
-#define DOWN  3
+#define DOWN 3
 
 /*
  * The number of cardinal directions

@@ -39,7 +39,10 @@ static uint32_t state = 1;
 #define xorInc 362437
 //#define xorwow  // Use the xorwow extension (slower)
 
+#ifdef xorwow
 static uint32_t counter = xorInc;
+#endif
+
 #else
 #define lcgMod (2 << 30) - 1 // 2^31 - 1
 #define lcgMult 8271

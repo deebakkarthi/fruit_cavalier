@@ -496,14 +496,14 @@
               <FilePath>.\Main.c</FilePath>
             </File>
             <File>
-              <FileName>rand.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>.\rand.h</FilePath>
-            </File>
-            <File>
               <FileName>rand.c</FileName>
               <FileType>1</FileType>
               <FilePath>.\rand.c</FilePath>
+            </File>
+            <File>
+              <FileName>rand.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\rand.h</FilePath>
             </File>
           </Files>
         </Group>
@@ -999,14 +999,14 @@
               <FilePath>.\Main.c</FilePath>
             </File>
             <File>
-              <FileName>rand.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>.\rand.h</FilePath>
-            </File>
-            <File>
               <FileName>rand.c</FileName>
               <FileType>1</FileType>
               <FilePath>.\rand.c</FilePath>
+            </File>
+            <File>
+              <FileName>rand.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\rand.h</FilePath>
             </File>
           </Files>
         </Group>

@@ -12,6 +12,7 @@
 #include "OS.h"
 #include "tm4c123gh6pm.h"
 #include "LCD.h"
+#include <stdio.h>
 #include <string.h>
 #include "UART.h"
 #include "FIFO.h"
@@ -20,10 +21,10 @@
 #include "config.h"
 #include "game.h"
 #include "rand.h"
+#include "utils.h"
 
 // Constants
 #define BGCOLOR LCD_BLACK
-#define CROSSSIZE 5
 #define PERIOD 4000000 // DAS 20Hz sampling period in system time units
 #define PSEUDOPERIOD 8000000
 #define LIFETIME 1000
@@ -65,83 +66,38 @@ unsigned long JitterHistogram[JITTERSIZE] = {
 unsigned long TotalWithI1;
 unsigned short MaxWithI1;
 
-void Device_Init(void)
+/**
+ * A periodic task to update crosshair to match the current joystick input
+ */
+void pthread_crosshair_update(void)
 {
-	UART_Init();
-	BSP_LCD_OutputInit();
-	BSP_Joystick_Init();
-}
-//------------------Task 1--------------------------------
-// background thread executed at 20 Hz
-//******** Producer ***************
-int UpdatePosition(uint16_t rawx, uint16_t rawy, jsDataType *data)
-{
-	if (rawx > origin[0]) {
-		x = x + ((rawx - origin[0]) >> 9);
-	} else {
-		x = x - ((origin[0] - rawx) >> 9);
-	}
-	if (rawy < origin[1]) {
-		y = y + ((origin[1] - rawy) >> 9);
-	} else {
-		y = y - ((rawy - origin[1]) >> 9);
-	}
-	if (x > 127) {
-		x = 127;
-	}
-	if (x < 0) {
-		x = 0;
-	}
-	if (y > 112 - CROSSSIZE) {
-		y = 112 - CROSSSIZE;
-	}
-	if (y < 0) {
-		y = 0;
-	}
-	data->x = x;
-	data->y = y;
-	return 1;
-}
-
-void Producer(void)
-{
-	uint16_t rawX, rawY; // raw adc value
+	uint16_t raw_x, raw_y;
+	float raw_dx, raw_dy;
 	uint8_t select;
 	jsDataType data;
-	unsigned static long LastTime; // time at previous ADC sample
-	unsigned long thisTime; // time at current ADC sample
-	long jitter; // time between measured and expected, in us
-	if (NumSamples < RUNLENGTH) {
-		BSP_Joystick_Input(&rawX, &rawY, &select);
-		thisTime = OS_Time(); // current time, 12.5 ns
-		UpdateWork +=
-			UpdatePosition(rawX, rawY, &data); // calculation work
-		NumSamples++; // number of samples
-		if (JsFifo_Put(data) == 0) { // send to consumer
-			DataLost++;
-		}
-		//calculate jitter
-		if (UpdateWork > 1) { // ignore timing of first interrupt
-			unsigned long diff =
-				OS_TimeDifference(LastTime, thisTime);
-			if (diff > PERIOD) {
-				jitter = (diff - PERIOD + 4) / 8; // in 0.1 usec
-			} else {
-				jitter = (PERIOD - diff + 4) / 8; // in 0.1 usec
-			}
-			if (jitter > MaxJitter) {
-				MaxJitter = jitter; // in usec
-			} // jitter should be 0
-			if (jitter >= JitterSize) {
-				jitter = JITTERSIZE - 1;
-			}
-			JitterHistogram[jitter]++;
-		}
-		LastTime = thisTime;
-	}
-}
 
-//--------------end of Task 1-----------------------------
+	// Read analog values
+	BSP_Joystick_Input(&raw_x, &raw_y, &select);
+
+	// Scale to [-1, +1]
+	raw_dx = (float)(raw_x - origin[0]) / 2048.0;
+	raw_dy = (float)(raw_y - origin[1]) / 2048.0;
+
+	// Non-linear map
+	raw_dx = utils_cubic_gain(raw_dx);
+	raw_dy = utils_cubic_gain(raw_dy);
+
+	// Scale by SENSITIVITY as utils_cubic_gain's range is [-1, 1] which is too small
+	x = utils_clip(x + JOYSTICK_SENSITIVITY * raw_dx, CROSSHAIR_XMIN,
+		       CROSSHAIR_XMAX);
+	y = utils_clip(y - JOYSTICK_SENSITIVITY * raw_dy, CROSSHAIR_YMIN,
+		       CROSSHAIR_YMAX);
+
+	data.x = x;
+	data.y = y;
+
+	JsFifo_Put(data);
+}
 
 //------------------Task 2--------------------------------
 // background thread executes with SW1 button
@@ -258,10 +214,10 @@ void Interpreter(void)
 {
 	char command[80];
 	while (1) {
-		OutCRLF();
+		UART_OutCRLF();
 		UART_OutString(">>");
 		UART_InString(command, 79);
-		OutCRLF();
+		UART_OutCRLF();
 		if (!(strcmp(command, "NumSamples"))) {
 			UART_OutString("NumSamples: ");
 			UART_OutUDec(NumSamples);
@@ -401,21 +357,29 @@ int main(void)
 	UART_Init();
 	BSP_LCD_OutputInit();
 	BSP_Joystick_Init();
+	Random_Init();
+	JsFifo_Init();
+
 	BSP_LCD_FillScreen(BGCOLOR);
 	BSP_Joystick_Input(&origin[0], &origin[1], &select);
-	Random_Init();
+
+#if defined(DEBUG)
+	char buffer[19];
+	snprintf(buffer, sizeof(buffer), "Origin %4d,%4d\r\n", origin[0],
+		 origin[1]);
+	UART_OutCRLF();
+	UART_OutString(buffer);
+#endif
+
 	DataLost = 0; // lost data between producer and consumer
 	NumSamples = 0;
 	MaxJitter = 0; // in 1us units
 	PseudoCount = 0;
 
-	//********initialize communication channels
-	JsFifo_Init();
-
 	//*******attach background tasks***********
 	OS_AddSW1Task(&SW1Push, 4);
 	OS_AddSW2Task(&SW2Push, 4);
-	OS_AddPeriodicThread(&Producer, PERIOD,
+	OS_AddPeriodicThread(&pthread_crosshair_update, PERIOD,
 			     3); // 2 kHz real time sampling of PD3
 	OS_AddPeriodicThread(&PeriodicUpdater, PSEUDOPERIOD, 3);
 

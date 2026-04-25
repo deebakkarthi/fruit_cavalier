@@ -45,18 +45,18 @@
 #define UART_IFLS_TX1_8 0x00000000 // TX FIFO <= 1/8 full
 #define UART_IM_RTIM \
 	0x00000040 // UART Receive Time-Out Interrupt \
-		// Mask
+// Mask
 #define UART_IM_TXIM 0x00000020 // UART Transmit Interrupt Mask
 #define UART_IM_RXIM 0x00000010 // UART Receive Interrupt Mask
 #define UART_RIS_RTRIS \
 	0x00000040 // UART Receive Time-Out Raw \
-		// Interrupt Status
+// Interrupt Status
 #define UART_RIS_TXRIS \
 	0x00000020 // UART Transmit Raw Interrupt \
-		// Status
+// Status
 #define UART_RIS_RXRIS \
 	0x00000010 // UART Receive Raw Interrupt \
-		// Status
+// Status
 #define UART_ICR_RTIC 0x00000040 // Receive Time-Out Interrupt Clear
 #define UART_ICR_TXIC 0x00000020 // Transmit Interrupt Clear
 #define UART_ICR_RXIC 0x00000010 // Receive Interrupt Clear
@@ -337,7 +337,7 @@ void UART_InString(char *bufPt, uint16_t max)
 // Output a CR,LF to UART to go to a new line
 // Input: none
 // Output: none
-void OutCRLF(void)
+void UART_OutCRLF(void)
 {
 	UART_OutChar(CR);
 	UART_OutChar(LF);

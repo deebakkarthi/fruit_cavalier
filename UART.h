@@ -30,6 +30,7 @@
 #define _UARTH_
 
 // standard ASCII symbols
+#include <stdint.h>
 #define CR 0x0D
 #define LF 0x0A
 #define BS 0x08
@@ -116,6 +117,6 @@ void UART_InString(char *bufPt, uint16_t max);
 // Output a CR,LF to UART to go to a new line
 // Input: none
 // Output: none
-void OutCRLF(void);
+void UART_OutCRLF(void);
 
 #endif

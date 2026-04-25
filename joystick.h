@@ -1,3 +1,5 @@
+#include <stdint.h>
+
 // ------------BSP_Joystick_Init------------
 // Initialize a GPIO pin for input, which corresponds
 // with BoosterPack pin J1.5 (Select button).

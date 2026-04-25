@@ -28,6 +28,7 @@
 #ifndef __FIFO_H__
 #define __FIFO_H__
 
+#include <stdint.h>
 long StartCritical(void); // previous I bit, disable interrupts
 void EndCritical(long sr); // restore I bit to previous value
 

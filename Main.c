@@ -12,7 +12,6 @@
 #include "OS.h"
 #include "tm4c123gh6pm.h"
 #include "LCD.h"
-#include <stdio.h>
 #include <string.h>
 #include "UART.h"
 #include "FIFO.h"
@@ -22,6 +21,10 @@
 #include "game.h"
 #include "rand.h"
 #include "utils.h"
+
+#if defined(DEBUG)
+#include <stdio.h>
+#endif
 
 // Constants
 #define BGCOLOR LCD_BLACK

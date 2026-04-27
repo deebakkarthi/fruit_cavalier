@@ -89,8 +89,8 @@ void fthread_render(void)
 	BSP_LCD_DrawCrosshair(data.x, data.y,
 			      LCD_RED); // Draw a red crosshair
 
-	BSP_LCD_Message(1, 5, 3, "X: ", x);
-	BSP_LCD_Message(1, 5, 12, "Y: ", y);
+	BSP_LCD_Message(1, 5, 3, "X: ", x, LCD_WHITE);
+	BSP_LCD_Message(1, 5, 12, "Y: ", y, LCD_WHITE);
 	OS_bSignal(&LCDFree);
 	prevx = data.x;
 	prevy = data.y;

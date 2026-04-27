@@ -26,7 +26,7 @@ void static adcinit(void)
 	ADC0_PC_R &= ~0xF; // 8) clear max sample rate field
 	ADC0_PC_R |= 0x1; //    configure for 125K samples/sec
 	ADC0_SSPRI_R = 0x3210; // 9) Sequencer 3 is lowest priority
-		// 10-15) sample sequencer initialization in more specific functions
+	// 10-15) sample sequencer initialization in more specific functions
 }
 
 // ------------BSP_Joystick_Init------------
@@ -46,7 +46,7 @@ void BSP_Joystick_Init(void)
 	GPIO_PORTE_AMSEL_R &= ~0x10; // 3a) disable analog on PE4
 	GPIO_PORTD_AMSEL_R |= 0x08; // 3b) enable analog on PD3
 	GPIO_PORTB_AMSEL_R |= 0x20; // 3c) enable analog on PB5
-		// 4) configure PE4 as GPIO
+	// 4) configure PE4 as GPIO
 	GPIO_PORTE_PCTL_R = (GPIO_PORTE_PCTL_R & 0xFFF0FFFF) + 0x00000000;
 	GPIO_PORTE_DIR_R &= ~0x10; // 5a) make PE4 input
 	GPIO_PORTD_DIR_R &= ~0x08; // 5b) make PD3 input

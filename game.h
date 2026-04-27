@@ -65,4 +65,10 @@
  */
 #define NUM_DIRECTIONS 4
 
+#define CROSSHAIR_SIZE 5
+#define CROSSHAIR_XMIN 0
+#define CROSSHAIR_XMAX 127
+#define CROSSHAIR_YMIN 0
+#define CROSSHAIR_YMAX 107
+
 #endif

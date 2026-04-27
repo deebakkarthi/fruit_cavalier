@@ -14,4 +14,7 @@
  */
 #define WHICH_MAIN gameMain
 
+#define DEBUG
+
+#define JOYSTICK_SENSITIVITY 10
 #endif

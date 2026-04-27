@@ -23,6 +23,7 @@
 
 // Constants
 #define BGCOLOR LCD_BLACK
+#define PANELCOLOR	LCD_RED
 #define CROSSSIZE 5
 #define PERIOD 4000000 // DAS 20Hz sampling period in system time units
 #define PSEUDOPERIOD 8000000
@@ -86,17 +87,17 @@ int UpdatePosition(uint16_t rawx, uint16_t rawy, jsDataType *data)
 	} else {
 		y = y - ((rawy - origin[1]) >> 9);
 	}
-	if (x > 127) {
-		x = 127;
+	if (x > 128 - CROSSSIZE) {
+		x = 128 - CROSSSIZE;
 	}
-	if (x < 0) {
-		x = 0;
+	if (x < CROSSSIZE) {
+		x = CROSSSIZE;
 	}
-	if (y > 112 - CROSSSIZE) {
-		y = 112 - CROSSSIZE;
+	if (y > SCREEN_HEIGHT-CROSSSIZE) {
+		y = SCREEN_HEIGHT-CROSSSIZE;
 	}
-	if (y < 0) {
-		y = 0;
+	if (y < CROSSSIZE) {
+		y = CROSSSIZE;
 	}
 	data->x = x;
 	data->y = y;
@@ -161,10 +162,10 @@ void ButtonWork(void)
 	while (ElapsedTime < LIFETIME) {
 		CurrentTime = OS_MsTime();
 		ElapsedTime = CurrentTime - StartTime;
-		BSP_LCD_Message(0, 5, 0, "Life Time:", LIFETIME);
-		BSP_LCD_Message(1, 0, 0, "Horizontal Area:", area[0]);
-		BSP_LCD_Message(1, 1, 0, "Vertical Area:", area[1]);
-		BSP_LCD_Message(1, 2, 0, "Elapsed Time:", ElapsedTime);
+		BSP_LCD_Message(0, 5, 0, "Life Time:", LIFETIME, PANELCOLOR);
+		BSP_LCD_Message(1, 0, 0, "Horizontal Area:", area[0], PANELCOLOR);
+		BSP_LCD_Message(1, 1, 0, "Vertical Area:", area[1], PANELCOLOR);
+		BSP_LCD_Message(1, 2, 0, "Elapsed Time:", ElapsedTime, PANELCOLOR);
 		OS_Sleep(50);
 	}
 	BSP_LCD_FillScreen(BGCOLOR);
@@ -209,8 +210,8 @@ void Consumer(void)
 		BSP_LCD_DrawCrosshair(data.x, data.y,
 				      LCD_RED); // Draw a red crosshair
 
-		BSP_LCD_Message(1, 5, 3, "X: ", x);
-		BSP_LCD_Message(1, 5, 12, "Y: ", y);
+		BSP_LCD_Message(1, 5, 3, "X: ", x, PANELCOLOR);
+		BSP_LCD_Message(1, 5, 12, "Y: ", y, PANELCOLOR);
 		ConsumerCount++;
 		OS_bSignal(&LCDFree);
 		prevx = data.x;
@@ -316,7 +317,7 @@ void Display(void)
 {
 	while (NumSamples < RUNLENGTH) {
 		OS_bWait(&LCDFree);
-		BSP_LCD_Message(1, 4, 0, "PseudoCount: ", PseudoCount);
+		BSP_LCD_Message(1, 4, 0, "PseudoCount: ", PseudoCount, PANELCOLOR);
 		DisplayCount++;
 		OS_bSignal(&LCDFree);
 		//OS_Sleep(1);
@@ -344,7 +345,7 @@ void Restart(void)
 	while (ElapsedTime < 500) {
 		CurrentTime = OS_MsTime();
 		ElapsedTime = CurrentTime - StartTime;
-		BSP_LCD_DrawString(5, 6, "Restarting", LCD_WHITE);
+		BSP_LCD_DrawString(5, 6, "Restarting", LCD_WHITE, BGCOLOR);
 	}
 	BSP_LCD_FillScreen(BGCOLOR);
 	OS_bSignal(&LCDFree);
@@ -405,6 +406,8 @@ int main(void)
 	NumSamples = 0;
 	MaxJitter = 0; // in 1us units
 	PseudoCount = 0;
+	
+	BSP_LCD_FillRect(0, SCREEN_HEIGHT, SCREEN_WIDTH, 128-SCREEN_HEIGHT, PANELCOLOR); //Init Display Panel
 
 	//********initialize communication channels
 	JsFifo_Init();

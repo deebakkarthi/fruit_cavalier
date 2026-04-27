@@ -1064,13 +1064,13 @@ void BSP_LCD_DrawChar(int16_t x, int16_t y, char c, int16_t textColor,
 //        textColor 16-bit color of the characters
 // bgColor is Black and size is 1
 // Output: number of characters printed
-uint32_t BSP_LCD_DrawString(uint16_t x, uint16_t y, char *pt, int16_t textColor)
+uint32_t BSP_LCD_DrawString(uint16_t x, uint16_t y, char *pt, int16_t textColor, int16_t bgColor)
 {
 	uint32_t count = 0;
 	if (y > 12)
 		return 0;
 	while (*pt) {
-		BSP_LCD_DrawChar(x * 6, y * 10, *pt, textColor, ST7735_BLACK,
+		BSP_LCD_DrawChar(x * 6, y * 10, *pt, textColor, bgColor,
 				 1);
 		pt++;
 		x = x + 1;
@@ -1214,13 +1214,13 @@ void BSP_LCD_SetCursor(uint32_t newX, uint32_t newY)
 //        textColor 16-bit color of the numbers
 // Output: none
 // Variable format 1-10 digits with no space before or after
-void BSP_LCD_OutUDec(uint32_t n, int16_t textColor)
+void BSP_LCD_OutUDec(uint32_t n, int16_t textColor, int16_t bgColor)
 {
 	StTextColor = textColor;
 	Messageindex = 0;
 	fillmessage(n);
 	Message[Messageindex] = 0; // terminate
-	BSP_LCD_DrawString(StX, StY, Message, textColor);
+	BSP_LCD_DrawString(StX, StY, Message, textColor, bgColor);
 	StX = StX + Messageindex;
 	if (StX > 20) {
 		StX = 20;
@@ -1236,12 +1236,12 @@ void BSP_LCD_OutUDec(uint32_t n, int16_t textColor)
 //        textColor 16-bit color of the numbers
 // Output: none
 // Fixed format 4 digits with no space before or after
-void BSP_LCD_OutUDec4(uint32_t n, int16_t textColor)
+void BSP_LCD_OutUDec4(uint32_t n, int16_t textColor, int16_t bgColor)
 {
 	Messageindex = 0;
 	fillmessage4(n);
 	Message[Messageindex] = 0; // terminate
-	BSP_LCD_DrawString(StX, StY, Message, textColor);
+	BSP_LCD_DrawString(StX, StY, Message, textColor, bgColor);
 	StX = StX + Messageindex;
 	if (StX > 20) {
 		StX = 20;
@@ -1257,12 +1257,12 @@ void BSP_LCD_OutUDec4(uint32_t n, int16_t textColor)
 //        textColor 16-bit color of the numbers
 // Output: none
 // Fixed format 5 digits with no space before or after
-void BSP_LCD_OutUDec5(uint32_t n, int16_t textColor)
+void BSP_LCD_OutUDec5(uint32_t n, int16_t textColor, int16_t bgColor)
 {
 	Messageindex = 0;
 	fillmessage5(n);
 	Message[Messageindex] = 0; // terminate
-	BSP_LCD_DrawString(StX, StY, Message, textColor);
+	BSP_LCD_DrawString(StX, StY, Message, textColor, bgColor);
 	StX = StX + Messageindex;
 	if (StX > 20) {
 		StX = 20;
@@ -1279,10 +1279,10 @@ void BSP_LCD_OutUDec5(uint32_t n, int16_t textColor)
 //        textColor 16-bit color of the numbers
 // Output: none
 // Fixed format 4 characters with no space before or after
-void BSP_LCD_OutUFix2_1(uint32_t n, int16_t textColor)
+void BSP_LCD_OutUFix2_1(uint32_t n, int16_t textColor, int16_t bgColor)
 {
 	fillmessage2_1(n);
-	BSP_LCD_DrawString(StX, StY, Message, textColor);
+	BSP_LCD_DrawString(StX, StY, Message, textColor, bgColor);
 	StX = StX + 4;
 	if (StX > 20) {
 		StX = 20;
@@ -1298,10 +1298,10 @@ void BSP_LCD_OutUFix2_1(uint32_t n, int16_t textColor)
 //        textColor 16-bit color of the numbers
 // Output: none
 // Fixed format 3 characters with comma after
-void BSP_LCD_OutUHex2(uint32_t n, int16_t textColor)
+void BSP_LCD_OutUHex2(uint32_t n, int16_t textColor, int16_t bgColor)
 {
 	fillmessage2_Hex(n);
-	BSP_LCD_DrawString(StX, StY, Message, textColor);
+	BSP_LCD_DrawString(StX, StY, Message, textColor, bgColor);
 	StX = StX + 3;
 	if (StX > 20) {
 		StX = 20;
@@ -1387,7 +1387,7 @@ void BSP_LCD_Drawaxes(uint16_t axisColor, uint16_t bgColor, char *xLabel,
 //        color1 16-bit color for the point, which can be produced by BSP_LCD_Color565()
 // Output: none
 // Assumes: BSP_LCD_Init() and BSP_LCD_Drawaxes() have been called
-void BSP_LCD_PlotPoint(int32_t data1, uint16_t color1)
+void BSP_LCD_PlotPoint(int32_t data1, uint16_t color1, int16_t bgColor)
 {
 	data1 = ((data1 - Ymin) * 100) / Yrange;
 	if (data1 > 98) {
@@ -1434,15 +1434,13 @@ void BSP_LCD_OutputInit(void)
 // 					string	pointer to NULL-terminated ASCII string
 //  				value		16-bit number in unsigned decimal format
 // outputs: none
-void BSP_LCD_Message(int device, int line, int col, char *string,
-		     unsigned int value)
+void BSP_LCD_Message(int device, int line, int col, char *string, unsigned int value, int16_t bgColor)
 {
 	uint16_t StringVPosition, DecimalHPosition;
 	StringVPosition = device * 7 + line;
-	DecimalHPosition = col + BSP_LCD_DrawString(col, StringVPosition,
-						    string, LCD_WHITE);
+	DecimalHPosition = col + BSP_LCD_DrawString(col, StringVPosition,string, LCD_WHITE, bgColor);
 	BSP_LCD_SetCursor(DecimalHPosition, StringVPosition);
-	BSP_LCD_OutUDec4(value, LCD_WHITE);
+	BSP_LCD_OutUDec4(value, LCD_WHITE,bgColor);
 }
 
 //------------BSP_LCD_DrawCrosshaire-------------------

@@ -81,20 +81,37 @@ void pthread_crosshair_update(void)
 void fthread_render(void)
 {
 	jsDataType data;
-	JsFifo_Get(&data);
-	OS_bWait(&LCDFree);
+	while (1) { // TODO replace with while game running
+		JsFifo_Get(&data);
+		OS_bWait(&LCDFree);
 
-	BSP_LCD_DrawCrosshair(prevx, prevy,
-			      LCD_BLACK); // Draw a black crosshair
-	BSP_LCD_DrawCrosshair(data.x, data.y,
-			      LCD_RED); // Draw a red crosshair
+		BSP_LCD_DrawCrosshair(prevx, prevy,
+				      LCD_BLACK); // Draw a black crosshair
+		BSP_LCD_DrawCrosshair(data.x, data.y,
+				      LCD_RED); // Draw a red crosshair
 
-	BSP_LCD_Message(1, 5, 3, "X: ", x, LCD_WHITE);
-	BSP_LCD_Message(1, 5, 12, "Y: ", y, LCD_WHITE);
-	OS_bSignal(&LCDFree);
-	prevx = data.x;
-	prevy = data.y;
-	//OS_Suspend();
+		BSP_LCD_Message(1, 5, 3, "X: ", x, PANELCOLOR);
+		BSP_LCD_Message(1, 5, 12, "Y: ", y, PANELCOLOR);
+		OS_bSignal(&LCDFree);
+		prevx = data.x;
+		prevy = data.y;
+		//OS_Suspend();
+	}
+	OS_Kill(); // done
+}
+
+// Draw the player stats
+void ui_render(void)
+{
+	while (1) { // TODO replace with while game running
+		OS_bWait(&LCDFree);
+		BSP_LCD_Message(1, 4, 1, "Scr: ", 0, PANELCOLOR);
+		BSP_LCD_Message(1, 4, 12, "HP: ", 0, PANELCOLOR);
+		OS_bSignal(&LCDFree);
+		//OS_Sleep(1);
+		OS_Suspend();
+	}
+	OS_Kill(); // done
 }
 
 // Initialize the random seed from some source of entropy
@@ -115,6 +132,8 @@ int main(void)
 	JsFifo_Init();
 
 	BSP_LCD_FillScreen(BGCOLOR);
+	BSP_LCD_FillRect(0, SCREEN_HEIGHT, SCREEN_WIDTH, 128-SCREEN_HEIGHT, PANELCOLOR); //Init Display Panel
+	
 	BSP_Joystick_Input(&origin[0], &origin[1], &select);
 
 #if defined(DEBUG)
@@ -129,6 +148,7 @@ int main(void)
 	OS_AddPeriodicThread(&pthread_crosshair_update, PERIOD, 3);
 
 	OS_AddThread(&fthread_render, 128, 1);
+	OS_AddThread(&ui_render, 128, 3);
 
 	OS_Launch(TIME_2MS); // doesn't return, interrupts enabled in here
 	return 0; // this never executes

@@ -22,6 +22,7 @@
  */
 
 #include <stdint.h>
+
 #include "PLL.h"
 #include "tm4c123gh6pm.h"
 

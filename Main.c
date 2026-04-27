@@ -12,18 +12,18 @@
 #if defined(DEBUG)
 #include <stdio.h>
 #endif
-
-#include "OS.h"
-#include "tm4c123gh6pm.h"
-#include "LCD.h"
 #include <string.h>
-#include "UART.h"
-#include "FIFO.h"
-#include "joystick.h"
-#include "PORTE.h"
+
 #include "config.h"
+#include "FIFO.h"
 #include "game.h"
+#include "joystick.h"
+#include "LCD.h"
+#include "os.h"
+#include "PORTE.h"
 #include "rand.h"
+#include "tm4c123gh6pm.h"
+#include "UART.h"
 #include "utils.h"
 
 // Constants

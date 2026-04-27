@@ -1,8 +1,3 @@
-#include <stdint.h>
-#include "LCD.h"
-#include "os.h"
-#include "tm4c123gh6pm.h"
-
 // This section is based on ST7735.c, which itself is based
 // on example code originally from Adafruit.  Some sections
 // such as the font table and initialization functions were
@@ -25,6 +20,12 @@
   Written by Limor Fried/Ladyada for Adafruit Industries.
   MIT license, all text above must be included in any redistribution
  ****************************************************/
+#include <stdint.h>
+
+#include "LCD.h"
+#include "os.h"
+#include "tm4c123gh6pm.h"
+
 // some flags for ST7735_InitR()
 enum initRFlags { none, INITR_GREENTAB, INITR_REDTAB, INITR_BLACKTAB };
 

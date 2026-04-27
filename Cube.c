@@ -3,13 +3,14 @@
 // Team Epsilon 4/24/2026
 
 #include <stdint.h>
+
+#include "joystick.h"
+#include "LCD.h"
 #include "os.h"
 #include "PLL.h"
-#include "tm4c123gh6pm.h"
-#include "LCD.h"
-#include "UART.h"
-#include "joystick.h"
 #include "rand.h"
+#include "tm4c123gh6pm.h"
+#include "UART.h"
 
 #define VERTICAL_NUM   6
 #define HORIZONTAL_NUM 6

@@ -23,12 +23,13 @@
  */
 
 #include <stdint.h>
+
+#include "joystick.h"
+#include "LCD.h"
 #include "os.h"
 #include "PLL.h"
 #include "tm4c123gh6pm.h"
-#include "LCD.h"
 #include "UART.h"
-#include "joystick.h"
 
 // Periodic task function pointers
 void (*PeriodicTask1)(void);

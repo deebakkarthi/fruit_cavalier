@@ -21,6 +21,7 @@
  */
 
 #include <stdint.h>
+
 #include "FIFO.h"
 #include "os.h"
 

@@ -1,3 +1,6 @@
+// utils.h
+// Team Epsilon 4/26/2025
+
 #define DEADBAND 0.1
 #define CUBIC_GAIN_COEFF_A 0.1
 #define CUBIC_GAIN_COEFF_B 0.2

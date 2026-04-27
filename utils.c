@@ -1,3 +1,8 @@
+// utils.c
+// Team Epsilon 4/26/2026
+
+#include "utils.h"
+
 /**
  * Clip a to the range [min, max]
  *

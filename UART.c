@@ -28,6 +28,7 @@
 // U0Rx (VCP receive) connected to PA0
 // U0Tx (VCP transmit) connected to PA1
 #include <stdint.h>
+
 #include "tm4c123gh6pm.h"
 #include "os.h"
 #include "UART_FIFO.h"

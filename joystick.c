@@ -1,12 +1,7 @@
 #include <stdint.h>
 #include "joystick.h"
 #include "tm4c123gh6pm.h"
-
-void DisableInterrupts(void); // Disable interrupts
-void EnableInterrupts(void); // Enable interrupts
-long StartCritical(void); // previous I bit, disable interrupts
-void EndCritical(long sr); // restore I bit to previous value
-void WaitForInterrupt(void); // low power mode
+#include "os.h"
 
 // There are six analog inputs on the Educational BoosterPack MKII:
 // microphone (J1.6/PE5/AIN8)

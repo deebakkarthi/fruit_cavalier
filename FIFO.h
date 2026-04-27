@@ -29,8 +29,6 @@
 #define __FIFO_H__
 
 #include <stdint.h>
-long StartCritical(void); // previous I bit, disable interrupts
-void EndCritical(long sr); // restore I bit to previous value
 
 // Two-pointer implementation of the receive FIFO
 // can hold 0 to RXFIFOSIZE-1 elements

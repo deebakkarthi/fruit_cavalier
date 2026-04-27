@@ -3,12 +3,6 @@
 #include "os.h"
 #include "tm4c123gh6pm.h"
 
-void DisableInterrupts(void); // Disable interrupts
-void EnableInterrupts(void); // Enable interrupts
-long StartCritical(void); // previous I bit, disable interrupts
-void EndCritical(long sr); // restore I bit to previous value
-void WaitForInterrupt(void); // low power mode
-
 // This section is based on ST7735.c, which itself is based
 // on example code originally from Adafruit.  Some sections
 // such as the font table and initialization functions were

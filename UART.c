@@ -29,7 +29,7 @@
 // U0Tx (VCP transmit) connected to PA1
 #include <stdint.h>
 #include "tm4c123gh6pm.h"
-
+#include "os.h"
 #include "UART_FIFO.h"
 #include "UART.h"
 
@@ -61,11 +61,6 @@
 #define UART_ICR_TXIC 0x00000020 // Transmit Interrupt Clear
 #define UART_ICR_RXIC 0x00000010 // Receive Interrupt Clear
 
-void DisableInterrupts(void); // Disable interrupts
-void EnableInterrupts(void); // Enable interrupts
-long StartCritical(void); // previous I bit, disable interrupts
-void EndCritical(long sr); // restore I bit to previous value
-void WaitForInterrupt(void); // low power mode
 #define FIFOSIZE 16 // size of the FIFOs (must be power of 2)
 #define FIFOSUCCESS 1 // return value on success
 #define FIFOFAIL \

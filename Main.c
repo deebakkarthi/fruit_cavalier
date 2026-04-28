@@ -119,12 +119,37 @@ void ui_render(void)
 	OS_Kill(); // done
 }
 
-// Empty task
-void ButtonWork(void) {
+
+// End the game (Button 1 temporary task)
+void EndGame(void)
+{
+	long sr;
+		
+	sr = StartCritical();
+	if (!GameRunning) {
+		// Only activate if running
+		EndCritical(sr);
+		OS_Kill();
+	}
+	// End the game but do not restart
+	GameRunning = 0;
+	EndCritical(sr);
+	OS_Suspend();
+
+	// Draw the game over message
+	OS_bWait(&LCDFree);
+	BSP_LCD_DrawString(5, 5, "Game over!", LCD_WHITE, BGCOLOR);
+	BSP_LCD_DrawString(3, 6, "Restart (Btn 2)", LCD_WHITE, BGCOLOR);
+	// Maybe print out the score and high score
+	OS_bSignal(&LCDFree);
+	while (!GameRunning) {
+		// Keep active until other foreground threads restart
+		OS_Suspend();
+	}
 	OS_Kill();
 }
 
-// Restart the game
+// Restart the game (Button 2)
 void Restart(void)
 {
 	uint32_t StartTime, CurrentTime, ElapsedTime;
@@ -147,6 +172,7 @@ void Restart(void)
 	ElapsedTime = 0;
 	
 	OS_bWait(&LCDFree);
+	BSP_LCD_FillScreen(BGCOLOR);
 	while (ElapsedTime < 500) {
 		CurrentTime = OS_MsTime();
 		ElapsedTime = CurrentTime - StartTime;
@@ -176,7 +202,7 @@ void Restart(void)
 void SW1Push(void)
 {
 	if (OS_MsTime() > 20) { // debounce
-		if (OS_AddThread(&ButtonWork, 128, 4)) {
+		if (OS_AddThread(&EndGame, 128, 4)) {
 			OS_ClearMsTime();
 		}
 		OS_ClearMsTime(); // at least 20ms between touches

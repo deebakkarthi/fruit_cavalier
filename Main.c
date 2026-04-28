@@ -40,7 +40,10 @@ int16_t y = SCREEN_HEIGHT / 2 - 1; // vertical position of the crosshair
 int16_t prevx, prevy; // Previous x and y values of the crosshair
 uint8_t select; // joystick push
 
-static int GameRunning;
+static int GameRunning; // Whether the game is running (should be protected)
+// Whether the restart function is running (should be protected)
+// Can maybe make this a blocking semaphore
+static int Restarting;
 
 /**
  * A periodic task to update crosshair to match the current joystick input
@@ -126,11 +129,16 @@ void Restart(void)
 {
 	uint32_t StartTime, CurrentTime, ElapsedTime;
 	long sr;
-	if (!GameRunning) OS_Kill(); // Don't run duplicate handlers
+		
+	sr = StartCritical();
+	if (Restarting) {
+		EndCritical(sr);	
+		OS_Kill(); // Don't run duplicate handlers
+	}
 	
 	// Kill other threads and wait
-	sr = StartCritical();
-	GameRunning = 0;  // Protect GameRunning
+	GameRunning = 0;
+	Restarting = 1;
 	EndCritical(sr);
 	OS_Suspend();
 	
@@ -154,11 +162,12 @@ void Restart(void)
 	
 	// Start foreground threads
 	sr = StartCritical();
-	GameRunning = 1; // Protect GameRunning
-	EndCritical(sr);
-	
 	OS_AddThread(&fthread_render, 128, 1);
 	OS_AddThread(&ui_render, 128, 3);
+	
+	GameRunning = 1;
+	Restarting = 0;
+	EndCritical(sr);
 	
 	OS_Kill();
 }

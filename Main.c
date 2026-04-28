@@ -33,8 +33,8 @@
 extern Sema4Type LCDFree;
 // The original ADC value of x,y if the joystick is not touched, used as reference
 uint16_t origin[2];
-int16_t x = SCREEN_WIDTH / 2 - 1; // horizontal position of the crosshair
-int16_t y = SCREEN_HEIGHT / 2 - 1; // vertical position of the crosshair
+int16_t x = GAME_WIDTH / 2 - 1; // horizontal position of the crosshair
+int16_t y = GAME_HEIGHT / 2 - 1; // vertical position of the crosshair
 int16_t prevx, prevy; // Previous x and y values of the crosshair
 uint8_t select; // joystick push
 
@@ -89,10 +89,9 @@ void fthread_render(void)
 {
 	jsDataType data;
 	char buffer[12];
-		while (GameState == STATE_PLAY) {
+	while (GameState == STATE_PLAY) {
 		// Pause if in the help menu
-		if (ShowHelp) 
-		{
+		if (ShowHelp) {
 			OS_Suspend();
 			continue;
 		}
@@ -119,8 +118,7 @@ void ui_render(void)
 {
 	while (GameState == STATE_PLAY) {
 		// Pause if in the help menu
-		if (ShowHelp) 
-		{
+		if (ShowHelp) {
 			OS_Suspend();
 			continue;
 		}
@@ -144,7 +142,7 @@ void fthread_main_menu(void)
 	BSP_LCD_DrawString(5, 8, "Help (Btn 1)", LCD_WHITE, BGCOLOR);
 	BSP_LCD_DrawString(5, 9, "Play (Btn 2)", LCD_WHITE, BGCOLOR);
 	OS_Signal(&LCDFree);
-	
+
 	while (GameState == STATE_START) {
 		// Wait until game running so there is an active thread
 		OS_Suspend();
@@ -159,14 +157,14 @@ void fthread_main_menu(void)
 void fthread_end_game(void)
 {
 	long sr;
-		
+
 	sr = StartCritical();
 	if (GameState != STATE_PLAY) {
 		// Only activate if running
 		EndCritical(sr);
 		OS_Kill();
 	}
-	
+
 	// Kill threads and wait
 	GameState = STATE_END;
 	EndCritical(sr);
@@ -174,14 +172,14 @@ void fthread_end_game(void)
 
 	// TODO: Crosshair/pos still draws if no joystick input
 	// TODO: If joystick input, then may get stuck
-	
+
 	OS_Wait(&LCDFree);
 	BSP_LCD_FillScreen(BGCOLOR);
 	BSP_LCD_DrawString(6, 4, "Game Over!", LCD_WHITE, BGCOLOR);
 	BSP_LCD_DrawString(5, 8, "Score: TODO", LCD_WHITE, BGCOLOR);
 	BSP_LCD_DrawString(5, 9, "Menu (Btn 2)", LCD_WHITE, BGCOLOR);
 	OS_Signal(&LCDFree);
-	
+
 	while (GameState == STATE_END) {
 		// Wait until start menu shown so there is an active thread
 		OS_Suspend();
@@ -196,19 +194,19 @@ void fthread_start_game(void)
 {
 	uint32_t StartTime, CurrentTime, ElapsedTime;
 	long sr;
-		
+
 	sr = StartCritical();
 	if (Initializing || GameState != STATE_START) {
 		// Only activate if in menu
 		// Don't run duplicate handlers
-		EndCritical(sr);	
-		OS_Kill(); 
+		EndCritical(sr);
+		OS_Kill();
 	}
-	
+
 	// Reset screen
 	StartTime = OS_MsTime();
 	ElapsedTime = 0;
-	
+
 	OS_bWait(&LCDFree);
 	BSP_LCD_FillScreen(BGCOLOR);
 	while (ElapsedTime < 500) {
@@ -216,27 +214,30 @@ void fthread_start_game(void)
 		ElapsedTime = CurrentTime - StartTime;
 		BSP_LCD_DrawString(6, 7, "Loading...", LCD_WHITE, BGCOLOR);
 	}
-	
+
 	// Clear screen
 	BSP_LCD_FillScreen(BGCOLOR);
-	
+
 	// Draw display panel background
-	BSP_LCD_FillRect(0, SCREEN_HEIGHT, SCREEN_WIDTH, 128-SCREEN_HEIGHT, PANELCOLOR);
+	BSP_LCD_FillRect(0, GAME_HEIGHT + 1, GAME_WIDTH,
+			 128 - (GAME_HEIGHT + 1), PANELCOLOR);
+	// Draw border separating the gutter and game area
+	BSP_LCD_FillRect(0, GAME_HEIGHT, GAME_WIDTH, 1, 0xffff);
 	OS_bSignal(&LCDFree);
-	
+
 	// Reset joystick
-	x = SCREEN_WIDTH / 2 - 1;
-	y = SCREEN_HEIGHT / 2 - 1;
-	
+	x = GAME_WIDTH / 2 - 1;
+	y = GAME_HEIGHT / 2 - 1;
+
 	// Start foreground threads
 	sr = StartCritical();
 	OS_AddThread(&fthread_render, 128, 1);
 	OS_AddThread(&ui_render, 128, 3);
-	
+
 	GameState = STATE_PLAY;
 	Initializing = 0;
 	EndCritical(sr);
-	
+
 	OS_Kill();
 }
 
@@ -247,37 +248,34 @@ void fthread_toggle_help(void)
 {
 	long sr;
 	int drawHelp, currState;
-	
+
 	sr = StartCritical();
 	ShowHelp = !ShowHelp;
 	drawHelp = ShowHelp;
 	currState = GameState;
 	EndCritical(sr);
-	
+
 	// Draw the help menu
-	if (drawHelp)
-	{
-		if (currState != STATE_END)
-		{
+	if (drawHelp) {
+		if (currState != STATE_END) {
 			OS_Wait(&LCDFree);
 			BSP_LCD_FillScreen(BGCOLOR);
-			BSP_LCD_DrawString(6, 1, "Game Rules", LCD_WHITE, BGCOLOR);
-			BSP_LCD_DrawString(5, 11, "Back (Btn 1)", LCD_WHITE, BGCOLOR);
+			BSP_LCD_DrawString(6, 1, "Game Rules", LCD_WHITE,
+					   BGCOLOR);
+			BSP_LCD_DrawString(5, 11, "Back (Btn 1)", LCD_WHITE,
+					   BGCOLOR);
 			OS_Signal(&LCDFree);
 		}
 	}
 	// Restore previous screen
-	else
-	{
-		if (currState == STATE_START)
-		{
+	else {
+		if (currState == STATE_START) {
 			OS_AddThread(&fthread_main_menu, 128, 4);
-		}
-		else if (currState == STATE_PLAY)
-		{
+		} else if (currState == STATE_PLAY) {
 			OS_Wait(&LCDFree);
-			BSP_LCD_FillScreen(BGCOLOR);		
-			BSP_LCD_FillRect(0, SCREEN_HEIGHT, SCREEN_WIDTH, 128-SCREEN_HEIGHT, PANELCOLOR);
+			BSP_LCD_FillScreen(BGCOLOR);
+			BSP_LCD_FillRect(0, GAME_HEIGHT, GAME_WIDTH,
+					 128 - GAME_HEIGHT, PANELCOLOR);
 			OS_Signal(&LCDFree);
 		}
 	}
@@ -291,31 +289,27 @@ void fthread_next_state(void)
 {
 	long sr;
 	int drawHelp, currState;
-	
+
 	sr = StartCritical();
 	drawHelp = ShowHelp;
 	currState = GameState;
 	EndCritical(sr);
-		
+
 	// If in help menu, do nothing
-	if (drawHelp)
-	{
+	if (drawHelp) {
 		OS_Kill();
 	}
-	
+
 	// If in main menu, begin game
-	if (GameState == STATE_START)
-	{
+	if (GameState == STATE_START) {
 		OS_AddThread(&fthread_start_game, 128, 4);
 	}
 	// If in game, stop game
-	else if (GameState == STATE_PLAY)
-	{
+	else if (GameState == STATE_PLAY) {
 		OS_AddThread(&fthread_end_game, 128, 4);
 	}
 	// If in end menu, go to main menu
-	else if (GameState == STATE_END)
-	{
+	else if (GameState == STATE_END) {
 		GameState = STATE_START;
 		OS_AddThread(&fthread_main_menu, 128, 4);
 	}
@@ -372,13 +366,13 @@ int main(void)
 		 origin[1]);
 	UART_OutCRLF();
 	UART_OutString(buffer);
-#endif	
+#endif
 	// Add background threads
 	// 2 kHz real time sampling of PD3
 	OS_AddSW1Task(&SW1Push, 4);
 	OS_AddSW2Task(&SW2Push, 4);
 	OS_AddPeriodicThread(&pthread_crosshair_update, PERIOD, 3);
-	
+
 	OS_AddThread(&fthread_main_menu, 128, 3);
 	// Press Btn 1 to start the game
 

@@ -25,12 +25,12 @@
 /*
  * The horizontal size of the playable game area in pixels
  */
-#define SCREEN_WIDTH 126
+#define GAME_WIDTH 126
 
 /*
  * The vertical size of the playable game area in pixels
  */
-#define SCREEN_HEIGHT 110
+#define GAME_HEIGHT 108
 
 // Game Grid
 
@@ -88,7 +88,7 @@
 // 110 is the coord of the first gutter line
 // 109, 108 would be the legs of the crosshair
 // 107 would be the center
-#define CROSSHAIR_YMAX 105
+#define CROSSHAIR_YMAX GAME_HEIGHT - CROSSHAIR_SIZE
 
 // Game States
 

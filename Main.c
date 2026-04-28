@@ -9,9 +9,7 @@
 // Created Team Epsilon 4/20/2026
 
 #include <stdint.h>
-#if defined(DEBUG)
 #include <stdio.h>
-#endif
 #include <string.h>
 
 #include "config.h"
@@ -28,7 +26,7 @@
 
 // Constants
 #define BGCOLOR LCD_BLACK
-#define PANELCOLOR	LCD_RED
+#define PANELCOLOR LCD_RED
 #define CROSSSIZE 5
 #define PERIOD 4000000 // DAS 20Hz sampling period in system time units
 
@@ -83,6 +81,7 @@ void pthread_crosshair_update(void)
 void fthread_render(void)
 {
 	jsDataType data;
+	char buffer[12];
 	while (GameRunning) {
 		JsFifo_Get(&data);
 		OS_bWait(&LCDFree);
@@ -92,8 +91,8 @@ void fthread_render(void)
 		BSP_LCD_DrawCrosshair(data.x, data.y,
 				      LCD_RED); // Draw a red crosshair
 
-		BSP_LCD_Message(1, 5, 3, "X: ", x, PANELCOLOR);
-		BSP_LCD_Message(1, 5, 12, "Y: ", y, PANELCOLOR);
+		snprintf(buffer, sizeof(buffer), "X:%3d,Y:%3d", data.x, data.y);
+		gutter_print_string(0, buffer, 0xffff, PANELCOLOR);
 		OS_bSignal(&LCDFree);
 		prevx = data.x;
 		prevy = data.y;
@@ -107,8 +106,7 @@ void ui_render(void)
 {
 	while (GameRunning) {
 		OS_bWait(&LCDFree);
-		BSP_LCD_Message(1, 4, 1, "Scr: ", 0, PANELCOLOR);
-		BSP_LCD_Message(1, 4, 12, "HP: ", 3, PANELCOLOR);
+		gutter_print_string(1, "Scr: 0,HP: 3", 0xffff, PANELCOLOR);
 		OS_bSignal(&LCDFree);
 		//OS_Sleep(1);
 		OS_Suspend();
@@ -117,7 +115,8 @@ void ui_render(void)
 }
 
 // Empty task
-void ButtonWork(void) {
+void ButtonWork(void)
+{
 	OS_Kill();
 }
 
@@ -126,18 +125,19 @@ void Restart(void)
 {
 	uint32_t StartTime, CurrentTime, ElapsedTime;
 	long sr;
-	if (!GameRunning) OS_Kill(); // Don't run duplicate handlers
-	
+	if (!GameRunning)
+		OS_Kill(); // Don't run duplicate handlers
+
 	// Kill other threads and wait
 	sr = StartCritical();
-	GameRunning = 0;  // Protect GameRunning
+	GameRunning = 0; // Protect GameRunning
 	EndCritical(sr);
 	OS_Suspend();
-	
+
 	// Reset screen
 	StartTime = OS_MsTime();
 	ElapsedTime = 0;
-	
+
 	OS_bWait(&LCDFree);
 	while (ElapsedTime < 500) {
 		CurrentTime = OS_MsTime();
@@ -145,21 +145,22 @@ void Restart(void)
 		BSP_LCD_DrawString(5, 6, "Restarting", LCD_WHITE, BGCOLOR);
 	}
 	BSP_LCD_FillScreen(BGCOLOR);
-	BSP_LCD_FillRect(0, SCREEN_HEIGHT, SCREEN_WIDTH, 128-SCREEN_HEIGHT, PANELCOLOR);
+	BSP_LCD_FillRect(0, SCREEN_HEIGHT, SCREEN_WIDTH, 128 - SCREEN_HEIGHT,
+			 PANELCOLOR);
 	OS_bSignal(&LCDFree);
-	
+
 	// Reset joystick
 	x = SCREEN_WIDTH / 2 - 1;
 	y = SCREEN_HEIGHT / 2 - 1;
-	
+
 	// Start foreground threads
 	sr = StartCritical();
 	GameRunning = 1; // Protect GameRunning
 	EndCritical(sr);
-	
+
 	OS_AddThread(&fthread_render, 128, 1);
 	OS_AddThread(&ui_render, 128, 3);
-	
+
 	OS_Kill();
 }
 
@@ -204,8 +205,9 @@ int main(void)
 
 	// Reset screen
 	BSP_LCD_FillScreen(BGCOLOR);
-	BSP_LCD_FillRect(0, SCREEN_HEIGHT, SCREEN_WIDTH, 128-SCREEN_HEIGHT, PANELCOLOR); //Init Display Panel
-	
+	BSP_LCD_FillRect(0, SCREEN_HEIGHT, SCREEN_WIDTH, 128 - SCREEN_HEIGHT,
+			 PANELCOLOR); //Init Display Panel
+
 	// Reset joystick
 	BSP_Joystick_Input(&origin[0], &origin[1], &select);
 
@@ -215,13 +217,13 @@ int main(void)
 		 origin[1]);
 	UART_OutCRLF();
 	UART_OutString(buffer);
-#endif	
+#endif
 	// Add background threads
 	// 2 kHz real time sampling of PD3
 	OS_AddSW1Task(&SW1Push, 4);
 	OS_AddSW2Task(&SW2Push, 4);
 	OS_AddPeriodicThread(&pthread_crosshair_update, PERIOD, 3);
-	
+
 	// Add foreground threads
 	GameRunning = 1;
 	OS_AddThread(&fthread_render, 128, 1);

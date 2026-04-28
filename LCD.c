@@ -20,11 +20,15 @@
   Written by Limor Fried/Ladyada for Adafruit Industries.
   MIT license, all text above must be included in any redistribution
  ****************************************************/
-#include <stdint.h>
-
 #include "LCD.h"
+
+#include <stdint.h>
+#include <stdbool.h>
+
 #include "os.h"
 #include "tm4c123gh6pm.h"
+#include "game.h"
+#include "dbk_types.h"
 
 // some flags for ST7735_InitR()
 enum initRFlags { none, INITR_GREENTAB, INITR_REDTAB, INITR_BLACKTAB };
@@ -1008,8 +1012,8 @@ void BSP_LCD_DrawCharS(int16_t x, int16_t y, char c, int16_t textColor,
 //        bgColor   16-bit color of the background
 //        size      number of pixels per character pixel (e.g. size==2 prints each pixel of font as 2x2 square)
 // Output: none
-void BSP_LCD_DrawChar(int16_t x, int16_t y, char c, int16_t textColor,
-		      int16_t bgColor, uint8_t size)
+void BSP_LCD_DrawChar(uint16_t x, uint16_t y, char c, uint16_t textColor,
+		      uint16_t bgColor, uint8_t size)
 {
 	uint8_t line; // horizontal row of pixels of character
 	int32_t col, row, i, j; // loop indices
@@ -1059,14 +1063,14 @@ void BSP_LCD_DrawChar(int16_t x, int16_t y, char c, int16_t textColor,
 //        textColor 16-bit color of the characters
 // bgColor is Black and size is 1
 // Output: number of characters printed
-uint32_t BSP_LCD_DrawString(uint16_t x, uint16_t y, char *pt, int16_t textColor, int16_t bgColor)
+uint32_t BSP_LCD_DrawString(uint16_t x, uint16_t y, char *pt, int16_t textColor,
+			    int16_t bgColor)
 {
 	uint32_t count = 0;
 	if (y > 12)
 		return 0;
 	while (*pt) {
-		BSP_LCD_DrawChar(x * 6, y * 10, *pt, textColor, bgColor,
-				 1);
+		BSP_LCD_DrawChar(x * 6, y * 10, *pt, textColor, bgColor, 1);
 		pt++;
 		x = x + 1;
 		if (x > 20)
@@ -1429,13 +1433,76 @@ void BSP_LCD_OutputInit(void)
 // 					string	pointer to NULL-terminated ASCII string
 //  				value		16-bit number in unsigned decimal format
 // outputs: none
-void BSP_LCD_Message(int device, int line, int col, char *string, unsigned int value, int16_t bgColor)
+void BSP_LCD_Message(int device, int line, int col, char *string,
+		     unsigned int value, int16_t bgColor)
 {
 	uint16_t StringVPosition, DecimalHPosition;
 	StringVPosition = device * 7 + line;
-	DecimalHPosition = col + BSP_LCD_DrawString(col, StringVPosition,string, LCD_WHITE, bgColor);
+	DecimalHPosition = col + BSP_LCD_DrawString(col, StringVPosition,
+						    string, LCD_WHITE, bgColor);
 	BSP_LCD_SetCursor(DecimalHPosition, StringVPosition);
-	BSP_LCD_OutUDec4(value, LCD_WHITE,bgColor);
+	BSP_LCD_OutUDec4(value, LCD_WHITE, bgColor);
+}
+
+internal inline uint16_t gui_row_to_y_(const uint8_t row)
+{
+	return row * LINE_HEIGHT;
+}
+
+internal inline uint16_t gui_col_to_x_(const uint8_t col)
+{
+	return (col * FONT_WIDTH) + 1;
+}
+
+internal inline bool gui_check_bounds_(const uint8_t row, const uint8_t col)
+{
+	return (row <= GUI_ROW_MAX) && (col <= GUI_COL_MAX);
+}
+
+/**
+ * Print a string onto the LCD. Illegal bounds results in NOP.
+ *
+ * @param row row in [GUI_ROW_MIN, GUI_ROW_MAX] which is [0, 12]
+ * @param col col in [GUI_COL_MIN, GUI_COL_MAX] which is [0, 20]
+ * @param string  String to be print. Ensure null termination.
+ * @param text_color  RGB565 text color
+ * @param bg_color RGB565 background color
+*/
+void gui_print_string_(const uint8_t row, uint8_t col, char *string,
+		       const uint16_t text_color, const uint16_t bg_color)
+{
+	while (*string) {
+		if (!gui_check_bounds_(row, col))
+			return;
+		BSP_LCD_DrawChar(gui_col_to_x_(col), gui_row_to_y_(row),
+				 *string, text_color, bg_color,
+				 GUI_PIXEL_SCALING_FACTOR);
+		col++;
+		string++;
+	}
+}
+
+internal inline uint8_t gutter_line_to_row_(uint8_t line)
+{
+	return line == 0 ? GUI_ROW_MAX - 1 : GUI_ROW_MAX;
+}
+
+/**
+ * Print a string to one of the two lines in the gutter. Illegal line number
+ * results in NOP.
+ *
+ * @param line
+ * @param string
+ * @param text_color
+ * @param bg_color
+ */
+void gutter_print_string(const uint8_t line, char *string, uint16_t text_color,
+			 uint16_t bg_color)
+{
+	if (line < GUTTER_NUM_LINES)
+		gui_print_string_(gutter_line_to_row_(line), 0, string,
+				  text_color, bg_color);
+	return;
 }
 
 //------------BSP_LCD_DrawCrosshaire-------------------

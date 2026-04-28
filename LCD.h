@@ -1,17 +1,20 @@
-//color constants                  red  grn  blu
-#define LCD_BLACK      0x0000   //   0,   0,   0
-#define LCD_BLUE       0x001F   //   0,   0, 255
-#define LCD_DARKBLUE   0x34BF   //  50, 150, 255
-#define LCD_RED        0xF800   // 255,   0,   0
-#define LCD_GREEN      0x07E0   //   0, 255,   0
-#define LCD_LIGHTGREEN 0x07EF   //   0, 255, 120
-#define LCD_ORANGE     0xFD60   // 255, 175,   0
-#define LCD_CYAN       0x07FF   //   0, 255, 255
-#define LCD_MAGENTA    0xF81F   // 255,   0, 255
-#define LCD_YELLOW     0xFFE0   // 255, 255,   0
-#define LCD_WHITE      0xFFFF   // 255, 255, 255
-#define LCD_GREY       0x8410   // 128, 128, 
+#include <stdint.h>
 
+//color constants                  red  grn  blu
+#define LCD_BLACK 0x0000 //   0,   0,   0
+#define LCD_BLUE 0x001F //   0,   0, 255
+#define LCD_DARKBLUE 0x34BF //  50, 150, 255
+#define LCD_RED 0xF800 // 255,   0,   0
+#define LCD_GREEN 0x07E0 //   0, 255,   0
+#define LCD_LIGHTGREEN 0x07EF //   0, 255, 120
+#define LCD_ORANGE 0xFD60 // 255, 175,   0
+#define LCD_CYAN 0x07FF //   0, 255, 255
+#define LCD_MAGENTA 0xF81F // 255,   0, 255
+#define LCD_YELLOW 0xFFE0 // 255, 255,   0
+#define LCD_WHITE 0xFFFF // 255, 255, 255
+#define LCD_GREY 0x8410 // 128, 128,
+
+#define GUTTER_NUM_LINES 2
 
 // ------------BSP_LCD_Init------------
 // Initialize the SPI and GPIO, which correspond with
@@ -20,7 +23,6 @@
 // Input: none
 // Output: none
 void BSP_LCD_Init(void);
-
 
 //------------BSP_LCD_DrawPixel------------
 // Color the pixel at the given coordinates with the given color.
@@ -35,7 +37,6 @@ void BSP_LCD_Init(void);
 // Output: none
 void BSP_LCD_DrawPixel(int16_t x, int16_t y, uint16_t color);
 
-
 //------------BSP_LCD_DrawFastVLine------------
 // Draw a vertical line at the given coordinates with the given height and color.
 // A vertical line is parallel to the longer side of the rectangular display
@@ -46,7 +47,6 @@ void BSP_LCD_DrawPixel(int16_t x, int16_t y, uint16_t color);
 //        color 16-bit color, which can be produced by BSP_LCD_Color565()
 // Output: none
 void BSP_LCD_DrawFastVLine(int16_t x, int16_t y, int16_t h, uint16_t color);
-
 
 //------------BSP_LCD_DrawFastHLine------------
 // Draw a horizontal line at the given coordinates with the given width and color.
@@ -59,14 +59,12 @@ void BSP_LCD_DrawFastVLine(int16_t x, int16_t y, int16_t h, uint16_t color);
 // Output: none
 void BSP_LCD_DrawFastHLine(int16_t x, int16_t y, int16_t w, uint16_t color);
 
-
 //------------BSP_LCD_FillScreen------------
 // Fill the screen with the given color.
 // Requires 33,293 bytes of transmission
 // Input: color 16-bit color, which can be produced by BSP_LCD_Color565()
 // Output: none
 void BSP_LCD_FillScreen(uint16_t color);
-
 
 //------------BSP_LCD_FillRect------------
 // Draw a filled rectangle at the given coordinates with the given width, height, and color.
@@ -77,8 +75,8 @@ void BSP_LCD_FillScreen(uint16_t color);
 //        h     vertical height of the rectangle
 //        color 16-bit color, which can be produced by BSP_LCD_Color565()
 // Output: none
-void BSP_LCD_FillRect(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t color);
-
+void BSP_LCD_FillRect(int16_t x, int16_t y, int16_t w, int16_t h,
+		      uint16_t color);
 
 //------------BSP_LCD_Color565------------
 // Pass 8-bit (each) R,G,B and get back 16-bit packed color.
@@ -88,14 +86,12 @@ void BSP_LCD_FillRect(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t color
 // Output: 16-bit color
 uint16_t BSP_LCD_Color565(uint8_t r, uint8_t g, uint8_t b);
 
-
 //------------BSP_LCD_SwapColor------------
 // Swaps the red and blue values of the given 16-bit packed color;
 // green is unchanged.
 // Input: x 16-bit color in format B, G, R
 // Output: 16-bit color in format R, G, B
 uint16_t BSP_LCD_SwapColor(uint16_t x);
-
 
 //------------BSP_LCD_DrawBitmap------------
 // Displays a 16-bit color BMP image.  A bitmap file that is created
@@ -116,8 +112,8 @@ uint16_t BSP_LCD_SwapColor(uint16_t x);
 //        h     number of pixels tall
 // Output: none
 // Must be less than or equal to 128 pixels wide by 128 pixels high
-void BSP_LCD_DrawBitmap(int16_t x, int16_t y, const uint16_t *image, int16_t w, int16_t h);
-
+void BSP_LCD_DrawBitmap(int16_t x, int16_t y, const uint16_t *image, int16_t w,
+			int16_t h);
 
 //------------BSP_LCD_DrawCharS------------
 // Simple character draw function.  This is the same function from
@@ -134,8 +130,8 @@ void BSP_LCD_DrawBitmap(int16_t x, int16_t y, const uint16_t *image, int16_t w, 
 //        bgColor   16-bit color of the background
 //        size      number of pixels per character pixel (e.g. size==2 prints each pixel of font as 2x2 square)
 // Output: none
-void BSP_LCD_DrawCharS(int16_t x, int16_t y, char c, int16_t textColor, int16_t bgColor, uint8_t size);
-
+void BSP_LCD_DrawCharS(int16_t x, int16_t y, char c, int16_t textColor,
+		       int16_t bgColor, uint8_t size);
 
 //------------BSP_LCD_DrawChar------------
 // Advanced character draw function.  This is similar to the function
@@ -150,8 +146,8 @@ void BSP_LCD_DrawCharS(int16_t x, int16_t y, char c, int16_t textColor, int16_t 
 //        bgColor   16-bit color of the background
 //        size      number of pixels per character pixel (e.g. size==2 prints each pixel of font as 2x2 square)
 // Output: none
-void BSP_LCD_DrawChar(int16_t x, int16_t y, char c, int16_t textColor, int16_t bgColor, uint8_t size);
-
+void BSP_LCD_DrawChar(uint16_t x, uint16_t y, char c, uint16_t textColor,
+		      uint16_t bgColor, uint8_t size);
 
 //------------BSP_LCD_DrawString------------
 // String draw function.
@@ -163,8 +159,8 @@ void BSP_LCD_DrawChar(int16_t x, int16_t y, char c, int16_t textColor, int16_t b
 //        textColor 16-bit color of the characters
 // bgColor is Black and size is 1
 // Output: number of characters printed
-uint32_t BSP_LCD_DrawString(uint16_t x, uint16_t y, char *pt, int16_t textColor, int16_t bgColor);
-
+uint32_t BSP_LCD_DrawString(uint16_t x, uint16_t y, char *pt, int16_t textColor,
+			    int16_t bgColor);
 
 //********BSP_LCD_SetCursor*****************
 // Move the cursor to the desired X- and Y-position.  The
@@ -241,9 +237,8 @@ void BSP_LCD_OutUHex2(uint32_t n, int16_t textColor, int16_t bgColor);
 // Output: none
 // Assumes: BSP_LCD_Init() has been called
 void BSP_LCD_Drawaxes(uint16_t axisColor, uint16_t bgColor, char *xLabel,
-  char *yLabel1, uint16_t label1Color, char *yLabel2, uint16_t label2Color,
-  int32_t ymax, int32_t ymin);
-
+		      char *yLabel1, uint16_t label1Color, char *yLabel2,
+		      uint16_t label2Color, int32_t ymax, int32_t ymin);
 
 // ------------BSP_LCD_PlotPoint------------
 // Plot a point on the chart.  To plot several points in the
@@ -268,7 +263,6 @@ void BSP_LCD_OutputInit(void);
 // Assumes: BSP_LCD_Init() and BSP_LCD_Drawaxes() have been called
 void BSP_LCD_PlotIncrement(void);
 
-
 //------------BSP_LCD_Message-------------------
 // Divide the LCD into two logical partitions and provide
 // an interface to output a string
@@ -278,8 +272,8 @@ void BSP_LCD_PlotIncrement(void);
 // 					string	pointer to NULL-terminated ASCII string
 //  				value		16-bit number in unsigned decimal format
 // outputs: none
-void BSP_LCD_Message(int device, int line, int col, char *string, unsigned int value, int16_t bgColor);
-
+void BSP_LCD_Message(int device, int line, int col, char *string,
+		     unsigned int value, int16_t bgColor);
 
 //------------BSP_LCD_DrawCrosshaire-------------------
 // Draw a crosshair at the given coordinates
@@ -288,3 +282,9 @@ void BSP_LCD_Message(int device, int line, int col, char *string, unsigned int v
 //					y 			specifies line number (0-5)
 // outputs: none
 void BSP_LCD_DrawCrosshair(int16_t x, int16_t y, int16_t bgColor);
+
+void gui_print_string_(uint8_t row, uint8_t col, char *string,
+		       uint16_t text_color, uint16_t bg_color);
+
+void gutter_print_string(const uint8_t line, char *string, uint16_t text_color,
+			 uint16_t bg_color);

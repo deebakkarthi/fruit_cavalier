@@ -5,6 +5,21 @@
 #ifndef _GAME_H
 #define _GAME_H
 
+// Font constants
+
+#define FONT_WIDTH 6
+#define FONT_HEIGHT 8
+#define LINE_PAD 2
+#define LINE_HEIGHT (FONT_HEIGHT + LINE_PAD)
+#define GUI_ROW_MIN 0
+#define GUI_ROW_MAX 12
+#define GUI_COL_MIN 0
+#define GUI_COL_MAX 20
+// This is used as the argument `size` when interacting with BSP_LCD_* functions
+// We never scale.
+// This is always going to be 1. Might as well have a macro for it.
+#define GUI_PIXEL_SCALING_FACTOR 1
+
 // LCD Screen
 
 /*
@@ -15,7 +30,7 @@
 /*
  * The vertical size of the playable game area in pixels
  */
-#define SCREEN_HEIGHT 108
+#define SCREEN_HEIGHT 110
 
 // Game Grid
 
@@ -66,9 +81,13 @@
 #define NUM_DIRECTIONS 4
 
 #define CROSSHAIR_SIZE 5
-#define CROSSHAIR_XMIN 0
-#define CROSSHAIR_XMAX 127
+#define CROSSHAIR_XMIN 1
+#define CROSSHAIR_XMAX 126
 #define CROSSHAIR_YMIN 0
-#define CROSSHAIR_YMAX 107
+// TODO: Use macros instead of hardcoding this
+// 110 is the coord of the first gutter line
+// 109, 108 would be the legs of the crosshair
+// 107 would be the center
+#define CROSSHAIR_YMAX 105
 
 #endif

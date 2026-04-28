@@ -623,6 +623,11 @@
               <FileType>5</FileType>
               <FilePath>.\utils.h</FilePath>
             </File>
+            <File>
+              <FileName>dbk_types.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\dbk_types.h</FilePath>
+            </File>
           </Files>
         </Group>
       </Groups>

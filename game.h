@@ -90,4 +90,21 @@
 // 107 would be the center
 #define CROSSHAIR_YMAX 105
 
+// Game States
+
+/*
+ * The start menu state
+ */
+#define STATE_START 0
+
+/*
+ * The main game state
+ */
+#define STATE_PLAY 1
+
+/*
+ * The game over menu state
+ */
+#define STATE_END 2
+
 #endif

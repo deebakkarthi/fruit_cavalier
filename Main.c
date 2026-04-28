@@ -91,9 +91,8 @@ void fthread_render(void)
 	char buffer[12];
 	while (GameState == STATE_PLAY) {
 		// Pause if in the help menu
-		if (ShowHelp) {
+		while (ShowHelp) {
 			OS_Suspend();
-			continue;
 		}
 		JsFifo_Get(&data);
 		OS_bWait(&LCDFree);
@@ -121,9 +120,9 @@ void fthread_main_menu(void)
 {
 	OS_Wait(&LCDFree);
 	BSP_LCD_FillScreen(BGCOLOR);
-	BSP_LCD_DrawString(6, 4, "Start Menu", LCD_WHITE, BGCOLOR);
-	BSP_LCD_DrawString(5, 8, "Help (Btn 1)", LCD_WHITE, BGCOLOR);
-	BSP_LCD_DrawString(5, 9, "Play (Btn 2)", LCD_WHITE, BGCOLOR);
+	gui_print_string_centered(4, "Start Menu", LCD_WHITE, BGCOLOR);
+	gui_print_string_centered(8, "Help (Btn 1)", LCD_WHITE, BGCOLOR);
+	gui_print_string_centered(9, "Play (Btn 2)", LCD_WHITE, BGCOLOR);
 	OS_Signal(&LCDFree);
 
 	while (GameState == STATE_START) {
@@ -158,9 +157,9 @@ void fthread_end_game(void)
 
 	OS_Wait(&LCDFree);
 	BSP_LCD_FillScreen(BGCOLOR);
-	BSP_LCD_DrawString(6, 4, "Game Over!", LCD_WHITE, BGCOLOR);
-	BSP_LCD_DrawString(5, 8, "Score: TODO", LCD_WHITE, BGCOLOR);
-	BSP_LCD_DrawString(5, 9, "Menu (Btn 2)", LCD_WHITE, BGCOLOR);
+	gui_print_string_centered(4, "Game Over!", LCD_WHITE, BGCOLOR);
+	gui_print_string_centered(8, "Score: TODO", LCD_WHITE, BGCOLOR);
+	gui_print_string_centered(9, "Menu (Btn 2)", LCD_WHITE, BGCOLOR);
 	OS_Signal(&LCDFree);
 
 	while (GameState == STATE_END) {
@@ -195,7 +194,7 @@ void fthread_start_game(void)
 	while (ElapsedTime < 500) {
 		CurrentTime = OS_MsTime();
 		ElapsedTime = CurrentTime - StartTime;
-		BSP_LCD_DrawString(6, 7, "Loading...", LCD_WHITE, BGCOLOR);
+		gui_print_string_centered(7, "Loading ...", LCD_WHITE, BGCOLOR);
 	}
 
 	// Clear screen

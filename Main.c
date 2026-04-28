@@ -38,7 +38,10 @@ int16_t y = SCREEN_HEIGHT / 2 - 1; // vertical position of the crosshair
 int16_t prevx, prevy; // Previous x and y values of the crosshair
 uint8_t select; // joystick push
 
-static int GameRunning;
+static int GameRunning; // Whether the game is running (should be protected)
+// Whether the restart function is running (should be protected)
+// Can maybe make this a blocking semaphore
+static int Restarting;
 
 /**
  * A periodic task to update crosshair to match the current joystick input
@@ -114,23 +117,50 @@ void ui_render(void)
 	OS_Kill(); // done
 }
 
-// Empty task
-void ButtonWork(void)
+// End the game (Button 1 temporary task)
+void EndGame(void)
 {
+	long sr;
+
+	sr = StartCritical();
+	if (!GameRunning) {
+		// Only activate if running
+		EndCritical(sr);
+		OS_Kill();
+	}
+	// End the game but do not restart
+	GameRunning = 0;
+	EndCritical(sr);
+	OS_Suspend();
+
+	// Draw the game over message
+	OS_bWait(&LCDFree);
+	BSP_LCD_DrawString(5, 5, "Game over!", LCD_WHITE, BGCOLOR);
+	BSP_LCD_DrawString(3, 6, "Restart (Btn 2)", LCD_WHITE, BGCOLOR);
+	// Maybe print out the score and high score
+	OS_bSignal(&LCDFree);
+	while (!GameRunning) {
+		// Keep active until other foreground threads restart
+		OS_Suspend();
+	}
 	OS_Kill();
 }
 
-// Restart the game
+// Restart the game (Button 2)
 void Restart(void)
 {
 	uint32_t StartTime, CurrentTime, ElapsedTime;
 	long sr;
-	if (!GameRunning)
+
+	sr = StartCritical();
+	if (Restarting) {
+		EndCritical(sr);
 		OS_Kill(); // Don't run duplicate handlers
+	}
 
 	// Kill other threads and wait
-	sr = StartCritical();
-	GameRunning = 0; // Protect GameRunning
+	GameRunning = 0;
+	Restarting = 1;
 	EndCritical(sr);
 	OS_Suspend();
 
@@ -139,6 +169,7 @@ void Restart(void)
 	ElapsedTime = 0;
 
 	OS_bWait(&LCDFree);
+	BSP_LCD_FillScreen(BGCOLOR);
 	while (ElapsedTime < 500) {
 		CurrentTime = OS_MsTime();
 		ElapsedTime = CurrentTime - StartTime;
@@ -155,11 +186,12 @@ void Restart(void)
 
 	// Start foreground threads
 	sr = StartCritical();
-	GameRunning = 1; // Protect GameRunning
-	EndCritical(sr);
-
 	OS_AddThread(&fthread_render, 128, 1);
 	OS_AddThread(&ui_render, 128, 3);
+
+	GameRunning = 1;
+	Restarting = 0;
+	EndCritical(sr);
 
 	OS_Kill();
 }
@@ -168,7 +200,7 @@ void Restart(void)
 void SW1Push(void)
 {
 	if (OS_MsTime() > 20) { // debounce
-		if (OS_AddThread(&ButtonWork, 128, 4)) {
+		if (OS_AddThread(&EndGame, 128, 4)) {
 			OS_ClearMsTime();
 		}
 		OS_ClearMsTime(); // at least 20ms between touches

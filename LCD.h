@@ -288,3 +288,7 @@ void gui_print_string_(uint8_t row, uint8_t col, char *string,
 
 void gutter_print_string(const uint8_t line, char *string, uint16_t text_color,
 			 uint16_t bg_color);
+
+void gui_print_string_centered(const uint8_t row, char *string,
+			       const uint16_t text_color,
+			       const uint16_t bg_color);

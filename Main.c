@@ -105,28 +105,11 @@ void fthread_render(void)
 
 		snprintf(buffer, sizeof(buffer), "X:%3d,Y:%3d", data.x, data.y);
 		gutter_print_string(0, buffer, 0xffff, PANELCOLOR);
+		gutter_print_string(1, "Scr: 0,HP: 3", 0xffff, PANELCOLOR);
 		OS_bSignal(&LCDFree);
 		prevx = data.x;
 		prevy = data.y;
 		//OS_Suspend();
-	}
-	OS_Kill(); // done
-}
-
-// Draw the player stats
-void ui_render(void)
-{
-	while (GameState == STATE_PLAY) {
-		// Pause if in the help menu
-		if (ShowHelp) {
-			OS_Suspend();
-			continue;
-		}
-		OS_bWait(&LCDFree);
-		gutter_print_string(1, "Scr: 0,HP: 3", 0xffff, PANELCOLOR);
-		OS_bSignal(&LCDFree);
-		//OS_Sleep(1);
-		OS_Suspend();
 	}
 	OS_Kill(); // done
 }
@@ -232,7 +215,6 @@ void fthread_start_game(void)
 	// Start foreground threads
 	sr = StartCritical();
 	OS_AddThread(&fthread_render, 128, 1);
-	OS_AddThread(&ui_render, 128, 3);
 
 	GameState = STATE_PLAY;
 	Initializing = 0;
@@ -259,11 +241,11 @@ void fthread_toggle_help(void)
 	if (drawHelp) {
 		if (currState != STATE_END) {
 			OS_Wait(&LCDFree);
-			BSP_LCD_FillScreen(BGCOLOR);
-			BSP_LCD_DrawString(6, 1, "Game Rules", LCD_WHITE,
-					   BGCOLOR);
-			BSP_LCD_DrawString(5, 11, "Back (Btn 1)", LCD_WHITE,
-					   BGCOLOR);
+			BSP_LCD_FillScreen(LCD_RED);
+			gui_print_string_centered(0, "Game Rules", LCD_WHITE,
+						  BGCOLOR);
+			gui_print_string_centered(11, "Back (Btn 1)", LCD_WHITE,
+						  BGCOLOR);
 			OS_Signal(&LCDFree);
 		}
 	}

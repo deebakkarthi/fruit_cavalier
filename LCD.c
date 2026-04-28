@@ -22,6 +22,7 @@
  ****************************************************/
 #include "LCD.h"
 
+#include <stddef.h>
 #include <stdint.h>
 #include <stdbool.h>
 
@@ -29,6 +30,7 @@
 #include "tm4c123gh6pm.h"
 #include "game.h"
 #include "dbk_types.h"
+#include <string.h>
 
 // some flags for ST7735_InitR()
 enum initRFlags { none, INITR_GREENTAB, INITR_REDTAB, INITR_BLACKTAB };
@@ -1480,6 +1482,36 @@ void gui_print_string_(const uint8_t row, uint8_t col, char *string,
 		col++;
 		string++;
 	}
+}
+
+internal inline uint8_t center_col_(const size_t len)
+{
+	// GUI_COL_MAX+1 is the maximum number of chars we can print
+	if (len > GUI_COL_MAX + 1) {
+		return 0;
+	}
+	/*
+	 * COL--->
+	 * |0 1 2 3 4 5 6 7 8 9 ... 20|
+	 * | offset + len + offset    |
+	 *
+	 * 2*offset + len == GUI_COL_MAX + 1
+	 * offset = (uint8_t) ((GUI_COL_MAX+1)-len)/2
+	 *
+	 * Then start printing from offset
+	 * */
+	return ((GUI_COL_MAX + 1) - len) / 2;
+}
+
+void gui_print_string_centered(const uint8_t row, char *string,
+			       const uint16_t text_color,
+			       const uint16_t bg_color)
+{
+	if (!gui_check_bounds_(row, 0)) {
+		return;
+	}
+	uint16_t col = center_col_(strlen(string));
+	gui_print_string_(row, col, string, text_color, bg_color);
 }
 
 internal inline uint8_t gutter_line_to_row_(uint8_t line)

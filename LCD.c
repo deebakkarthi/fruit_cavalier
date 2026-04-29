@@ -1560,6 +1560,8 @@ void cube_render(const uint8_t row, const uint8_t col, uint16_t color)
 // outputs: none
 void BSP_LCD_DrawCrosshair(int16_t x, int16_t y, int16_t color)
 {
-	BSP_LCD_DrawFastVLine(x, y - 4, 9, color);
-	BSP_LCD_DrawFastHLine(x - 4, y, 9, color);
+	BSP_LCD_DrawFastVLine(x, y - CROSSHAIR_ARM_LEN, CROSSHAIR_TOTAL_LEN,
+			      color);
+	BSP_LCD_DrawFastHLine(x - CROSSHAIR_ARM_LEN, y, CROSSHAIR_TOTAL_LEN,
+			      color);
 }

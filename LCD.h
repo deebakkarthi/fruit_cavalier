@@ -300,3 +300,6 @@ void gutter_print_string_centered(char *string, uint16_t text_color,
 				  uint16_t bg_color);
 
 void gutter_fill_screen(uint16_t bg_color);
+void cube_print_lifetime(const uint8_t row, const uint8_t col,
+			 const uint8_t num, const uint16_t text_color,
+			 const uint16_t bg_color);

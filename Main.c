@@ -41,9 +41,13 @@ int16_t prevx, prevy; // Previous x and y values of the crosshair
 uint8_t select; // joystick push
 
 bool running = true;
+uint16_t score = 0;
+uint16_t hearts = 5;
+
+Sema4Type pos_free;
 int32_t curr_pos[2];
 int32_t prev_pos[2];
-Sema4Type pos_free;
+uint16_t lifetime = 9;
 bool hit = false;
 
 bool cube_hit(uint8_t x, uint8_t y)
@@ -108,6 +112,7 @@ void pthread_crosshair_update(void)
 void fthread_crosshair_render(void)
 {
 	jsDataType data;
+	char buffer[17];
 	while (running) {
 		// Pause if in the help menu
 		JsFifo_Get(&data);
@@ -115,18 +120,25 @@ void fthread_crosshair_render(void)
 		OS_bWait(&pos_free);
 		// Clear the last position regardless
 		if (cube_hit(data.x, data.y)) {
+			score++;
 			cube_render(prev_pos[0], prev_pos[1], BGCOLOR);
 			cube_render(curr_pos[0], curr_pos[1], BGCOLOR);
 			Random_Position(curr_pos);
-		} else {
-			// Only re-render on change
-			if (curr_pos[0] != prev_pos[0] ||
-			    curr_pos[1] != prev_pos[1]) {
-				cube_render(prev_pos[0], prev_pos[1], BGCOLOR);
-				cube_render(curr_pos[0], curr_pos[1],
-					    LCD_ORANGE);
-			}
+			lifetime = 9;
+		} else if (lifetime == 0) {
+			hearts--;
+			cube_render(prev_pos[0], prev_pos[1], BGCOLOR);
+			cube_render(curr_pos[0], curr_pos[1], BGCOLOR);
+			Random_Position(curr_pos);
+			lifetime = 9;
 		}
+		// Only re-render on change
+		if (curr_pos[0] != prev_pos[0] || curr_pos[1] != prev_pos[1]) {
+			cube_render(prev_pos[0], prev_pos[1], BGCOLOR);
+		}
+		cube_render(curr_pos[0], curr_pos[1], LCD_ORANGE);
+		cube_print_lifetime(curr_pos[0], curr_pos[1], lifetime,
+				    LCD_WHITE, LCD_ORANGE);
 		// Don't clear and draw in the same place. It leaves a weird
 		// artifact
 		if (prevx != data.x || prevy != data.y) {
@@ -140,6 +152,10 @@ void fthread_crosshair_render(void)
 		// Store the current values as prev for next iteration
 		prevx = data.x;
 		prevy = data.y;
+
+		snprintf(buffer, sizeof(buffer), "Score:%3d HP:%3d", score,
+			 hearts);
+		gutter_print_string_centered(buffer, LCD_WHITE, PANELCOLOR);
 		OS_bSignal(&LCDFree);
 		OS_bSignal(&pos_free);
 	}
@@ -154,6 +170,7 @@ void pthread_cube_update(void)
 	}
 	prev_pos[0] = curr_pos[0];
 	prev_pos[1] = curr_pos[1];
+	lifetime--;
 	int dir = Random_Direction();
 	switch (dir) {
 	case UP: {
@@ -173,7 +190,6 @@ void pthread_cube_update(void)
 		break;
 	}
 	}
-	OS_bSignal(&pos_free);
 }
 
 // Button 1 push handler (toggle help menu)

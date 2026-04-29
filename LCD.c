@@ -1562,6 +1562,18 @@ void cube_render(const uint8_t row, const uint8_t col, uint16_t color)
 	BSP_LCD_FillRect(cube_col_to_x(col), cube_row_to_y(row), 20, 20, color);
 }
 
+void cube_print_lifetime(const uint8_t row, const uint8_t col,
+			 const uint8_t num, const uint16_t text_color,
+			 const uint16_t bg_color)
+{
+	if (num > 9) {
+		return;
+	}
+	BSP_LCD_DrawChar(cube_col_to_x(col) + 7, cube_row_to_y(row) + 6,
+			 num + '0', text_color, bg_color,
+			 GUI_PIXEL_SCALING_FACTOR);
+}
+
 //------------BSP_LCD_DrawCrosshaire-------------------
 // Draw a crosshair at the given coordinates
 // inputs: 	x				specifies the x coordinate (0 to 127)

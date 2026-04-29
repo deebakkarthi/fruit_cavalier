@@ -291,6 +291,7 @@ void game_init(void)
 }
 
 //******************* Main Function**********
+#if WHICH_MAIN == gameMain
 int main(void)
 {
 	OS_Init(); // initialize, disable interrupts
@@ -309,3 +310,4 @@ int main(void)
 	OS_Launch(TIME_2MS); // doesn't return, interrupts enabled in here
 	return 0; // this never executes
 }
+#endif

@@ -5,4 +5,9 @@
 #ifndef _SOUND_H_
 #define _SOUND_H_
 
+/*
+ * Initialize the pulse width modulator (PWM)
+ */
+void Sound_Init(void);
+
 #endif

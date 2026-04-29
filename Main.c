@@ -54,6 +54,7 @@ int dir;
 bool hit = false;
 
 void game_init(void);
+void fthread_game_over(void);
 
 bool cube_hit(uint8_t x, uint8_t y)
 {
@@ -140,6 +141,11 @@ void fthread_render(void)
 			lifetime = 9;
 		} else if (lifetime == 0) {
 			hearts--;
+			if (hearts == 0) {
+				running = false;
+				OS_AddThread(&fthread_game_over, 128, 4);
+				OS_Suspend();
+			}
 			cube_render(prev_pos[0], prev_pos[1], BGCOLOR);
 			cube_render(curr_pos[0], curr_pos[1], BGCOLOR);
 			Random_Position(curr_pos);
@@ -172,7 +178,6 @@ void fthread_render(void)
 		gutter_print_string_centered(buffer, LCD_WHITE, PANELCOLOR);
 		OS_bSignal(&LCDFree);
 	}
-	UART_OutString("render kill\r\n");
 	// signal that you are done
 	OS_bSignal(&render_done);
 	OS_Kill(); // done

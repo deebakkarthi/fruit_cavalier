@@ -290,9 +290,13 @@ void gui_print_string_centered(const uint8_t row, char *string,
 			       const uint16_t text_color,
 			       const uint16_t bg_color);
 
+uint8_t cube_col_to_x(const uint8_t col);
+uint8_t cube_row_to_y(const uint8_t col);
 void cube_render(const uint8_t row, const uint8_t col, uint16_t color);
 
 void gutter_print_string(char *string, uint16_t text_color, uint16_t bg_color);
 
 void gutter_print_string_centered(char *string, uint16_t text_color,
 				  uint16_t bg_color);
+
+void gutter_fill_screen(uint16_t bg_color);

@@ -75,15 +75,12 @@ void pthread_crosshair_update(void)
 	JsFifo_Put(data);
 }
 
-//******** Consumer ***************
-// foreground thread, accepts data from producer
-// Display crosshair and its positions
-// inputs:  none
-// outputs: none
-void fthread_render(void)
+/**
+ * Foreground thread to render the crosshair to the LCD
+ */
+void fthread_crosshair_render(void)
 {
 	jsDataType data;
-	char buffer[12];
 	while (running) {
 		// Pause if in the help menu
 		JsFifo_Get(&data);
@@ -93,15 +90,84 @@ void fthread_render(void)
 				      LCD_BLACK); // Draw a black crosshair
 		BSP_LCD_DrawCrosshair(data.x, data.y,
 				      LCD_RED); // Draw a red crosshair
-
-		snprintf(buffer, sizeof(buffer), "X:%3d,Y:%3d", data.x, data.y);
-		gutter_print_string_centered(buffer, 0xffff, PANELCOLOR);
 		OS_bSignal(&LCDFree);
 		prevx = data.x;
 		prevy = data.y;
-		//OS_Suspend();
 	}
 	OS_Kill(); // done
+}
+
+int32_t curr_pos[2];
+int32_t prev_pos[2];
+
+void pthread_cube_update(void)
+{
+	prev_pos[0] = curr_pos[0];
+	prev_pos[1] = curr_pos[1];
+	int dir = Random_Direction();
+	switch (dir) {
+	case UP: {
+		curr_pos[0] = utils_clip(curr_pos[0] + 1, 0, GRID_ROWS - 1);
+		break;
+	}
+	case DOWN: {
+		curr_pos[0] = utils_clip(curr_pos[0] - 1, 0, GRID_ROWS - 1);
+		break;
+	}
+	case RIGHT: {
+		curr_pos[1] = utils_clip(curr_pos[1] + 1, 0, GRID_COLS - 1);
+		break;
+	}
+	case LEFT: {
+		curr_pos[1] = utils_clip(curr_pos[1] - 1, 0, GRID_COLS - 1);
+		break;
+	}
+	}
+}
+
+bool cube_hit()
+{
+	uint8_t cube_x, cube_y;
+	cube_x = cube_col_to_x(prev_pos[1]);
+	cube_y = cube_row_to_y(prev_pos[0]);
+	UART_OutUDec(x);
+	UART_OutChar(',');
+	UART_OutUDec(y);
+	UART_OutChar('=');
+	UART_OutUDec(cube_x);
+	UART_OutChar(',');
+	UART_OutUDec(cube_y);
+	UART_OutCRLF();
+
+	return prevx >= cube_x && prevx <= (cube_x + 20) && prevy >= cube_y &&
+	       prevy <= (cube_y + 20);
+}
+
+void fthread_cube_render(void)
+{
+	Random_Position(curr_pos);
+	while (running) {
+		if (cube_hit()) {
+			OS_bWait(&LCDFree);
+			cube_render(prev_pos[0], prev_pos[1], LCD_BLACK);
+			cube_render(curr_pos[0], curr_pos[1], LCD_BLACK);
+			OS_bSignal(&LCDFree);
+			OS_Kill();
+		}
+		// Suspend when there is no change
+		while ((prev_pos[0] == curr_pos[0]) &&
+		       (prev_pos[1]) == (curr_pos[1])) {
+			OS_Suspend();
+		}
+		OS_bWait(&LCDFree);
+		// Erase
+		cube_render(prev_pos[0], prev_pos[1], LCD_BLACK);
+		// Render
+		cube_render(curr_pos[0], curr_pos[1], LCD_GREEN);
+		OS_bSignal(&LCDFree);
+		OS_Suspend();
+	}
+	OS_Kill();
 }
 
 // Button 1 push handler (toggle help menu)
@@ -141,20 +207,25 @@ int main(void)
 	UART_Init();
 	BSP_LCD_OutputInit();
 	BSP_Joystick_Init();
+	gutter_fill_screen(PANELCOLOR);
 	Random_Init();
 	JsFifo_Init();
 
 	// Reset joystick
 	BSP_Joystick_Input(&origin[0], &origin[1], &select);
 
+	// LCD is initially free
 	OS_InitSemaphore(&LCDFree, 1);
 	// Add background threads
 	// 2 kHz real time sampling of PD3
 	OS_AddSW1Task(&SW1Push, 4);
 	OS_AddSW2Task(&SW2Push, 4);
 	OS_AddPeriodicThread(&pthread_crosshair_update, PERIOD, 3);
+	OS_AddPeriodicThread(&pthread_cube_update, TIME_1S, 3);
 
-	OS_AddThread(fthread_render, 128, 4);
+	OS_AddThread(fthread_crosshair_render, 128, 4);
+	OS_AddThread(fthread_cube_render, 128, 5);
+
 	OS_Launch(TIME_2MS); // doesn't return, interrupts enabled in here
 	return 0; // this never executes
 }

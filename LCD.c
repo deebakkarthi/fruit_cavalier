@@ -1541,19 +1541,25 @@ void gutter_print_string_centered(char *string, uint16_t text_color,
 	return;
 }
 
-internal inline uint8_t cube_row_to_y(const uint8_t row)
+void gutter_fill_screen(uint16_t bg_color)
 {
-	return row * 18;
+	BSP_LCD_FillRect(0, gui_row_to_y_(GUI_ROW_MAX), ST7735_TFTWIDTH,
+			 FONT_HEIGHT, bg_color);
 }
 
-internal inline uint8_t cube_col_to_x(const uint8_t col)
+uint8_t cube_row_to_y(const uint8_t row)
 {
-	return (col * 21) + 1;
+	return row * 20;
+}
+
+uint8_t cube_col_to_x(const uint8_t col)
+{
+	return (col * 20) + 4;
 }
 
 void cube_render(const uint8_t row, const uint8_t col, uint16_t color)
 {
-	BSP_LCD_FillRect(cube_col_to_x(col), cube_row_to_y(row), 21, 18, color);
+	BSP_LCD_FillRect(cube_col_to_x(col), cube_row_to_y(row), 20, 20, color);
 }
 
 //------------BSP_LCD_DrawCrosshaire-------------------

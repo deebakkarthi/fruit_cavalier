@@ -20,3 +20,5 @@
  * This is for global variables that should accessable to all files
  */
 #define global static
+
+#define ARR_SIZE(array) (sizeof(array) / sizeof(array[0]))

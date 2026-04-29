@@ -25,12 +25,12 @@
 /*
  * The horizontal size of the playable game area in pixels
  */
-#define GAME_WIDTH 126
+#define GAME_WIDTH 128
 
 /*
  * The vertical size of the playable game area in pixels
  */
-#define GAME_HEIGHT 108
+#define GAME_HEIGHT 120
 
 // Game Grid
 
@@ -80,15 +80,16 @@
  */
 #define NUM_DIRECTIONS 4
 
-#define CROSSHAIR_SIZE 5
-#define CROSSHAIR_XMIN 1
-#define CROSSHAIR_XMAX 126
-#define CROSSHAIR_YMIN 0
+#define CROSSHAIR_ARM_LEN 4
+#define CROSSHAIR_TOTAL_LEN (2 * CROSSHAIR_ARM_LEN + 1)
+#define CROSSHAIR_XMIN CROSSHAIR_ARM_LEN
+#define CROSSHAIR_XMAX (127 - CROSSHAIR_ARM_LEN)
+#define CROSSHAIR_YMIN CROSSHAIR_ARM_LEN
 // TODO: Use macros instead of hardcoding this
 // 110 is the coord of the first gutter line
 // 109, 108 would be the legs of the crosshair
 // 107 would be the center
-#define CROSSHAIR_YMAX GAME_HEIGHT - CROSSHAIR_SIZE
+#define CROSSHAIR_YMAX (127 - FONT_HEIGHT - CROSSHAIR_ARM_LEN)
 
 // Game States
 

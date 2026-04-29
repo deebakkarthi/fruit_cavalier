@@ -43,9 +43,9 @@ void (*ButtonTwoTask)(void);
 #define STACKSIZE 100 // Number of 32-bit words in stack
 
 // Macros
-//#define blockSema								// Blocking sempahores
-//#define prioritySched						// Fixed priority scheduler
-//#define aging										// Dynamic priority scheculer with aging
+//#define blockSema // Blocking sempahores
+#define prioritySched // Fixed priority scheduler
+//#define aging // Dynamic priority scheculer with aging
 
 // TCB Data Structure
 struct tcb {
@@ -362,6 +362,8 @@ void OS_Kill(void)
 			break; // find the previous used tcb
 	}
 	ThreadNum--;
+	UART_OutUDec(ThreadNum);
+	UART_OutCRLF();
 	tcbs[i].next = tcbs[thread].next;
 	OS_Suspend(); // switch the thread
 }

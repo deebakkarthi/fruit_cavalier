@@ -1,6 +1,7 @@
 // utils.h
 // Team Epsilon 4/26/2025
 
+#include <stdbool.h>
 #define DEADBAND 0.1
 #define CUBIC_GAIN_COEFF_A 0.1
 #define CUBIC_GAIN_COEFF_B 0.2
@@ -14,3 +15,4 @@
 
 int utils_clip(const int a, const int min, const int max);
 float utils_cubic_gain_(float x, float a, float b, float deadband);
+bool utils_inclusive_range(int a, int left, int right);

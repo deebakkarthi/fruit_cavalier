@@ -2,6 +2,7 @@
 // Team Epsilon 4/26/2026
 
 #include "utils.h"
+#include <stdbool.h>
 
 /**
  * Clip a to the range [min, max]
@@ -46,4 +47,9 @@ float utils_cubic_gain_(float x, float a, float b, float deadband)
 		gain = 0;
 	}
 	return gain;
+}
+
+bool utils_inclusive_range(int a, int min, int max)
+{
+	return (a >= min) && (a <= max);
 }

@@ -22,6 +22,7 @@
  ****************************************************/
 #include "LCD.h"
 
+#include <stddef.h>
 #include <stdint.h>
 #include <stdbool.h>
 
@@ -29,6 +30,7 @@
 #include "tm4c123gh6pm.h"
 #include "game.h"
 #include "dbk_types.h"
+#include <string.h>
 
 // some flags for ST7735_InitR()
 enum initRFlags { none, INITR_GREENTAB, INITR_REDTAB, INITR_BLACKTAB };
@@ -1482,27 +1484,94 @@ void gui_print_string_(const uint8_t row, uint8_t col, char *string,
 	}
 }
 
-internal inline uint8_t gutter_line_to_row_(uint8_t line)
+internal inline uint8_t center_col_(const size_t len)
 {
-	return line == 0 ? GUI_ROW_MAX - 1 : GUI_ROW_MAX;
+	// GUI_COL_MAX+1 is the maximum number of chars we can print
+	if (len > GUI_COL_MAX + 1) {
+		return 0;
+	}
+	/*
+	 * COL--->
+	 * |0 1 2 3 4 5 6 7 8 9 ... 20|
+	 * | offset + len + offset    |
+	 *
+	 * 2*offset + len == GUI_COL_MAX + 1
+	 * offset = (uint8_t) ((GUI_COL_MAX+1)-len)/2
+	 *
+	 * Then start printing from offset
+	 * */
+	return ((GUI_COL_MAX + 1) - len) / 2;
+}
+
+void gui_print_string_centered(const uint8_t row, char *string,
+			       const uint16_t text_color,
+			       const uint16_t bg_color)
+{
+	if (!gui_check_bounds_(row, 0)) {
+		return;
+	}
+	uint16_t col = center_col_(strlen(string));
+	gui_print_string_(row, col, string, text_color, bg_color);
 }
 
 /**
- * Print a string to one of the two lines in the gutter. Illegal line number
- * results in NOP.
+ * Print a string to last line
  *
- * @param line
  * @param string
  * @param text_color
  * @param bg_color
  */
-void gutter_print_string(const uint8_t line, char *string, uint16_t text_color,
-			 uint16_t bg_color)
+void gutter_print_string(char *string, uint16_t text_color, uint16_t bg_color)
 {
-	if (line < GUTTER_NUM_LINES)
-		gui_print_string_(gutter_line_to_row_(line), 0, string,
-				  text_color, bg_color);
+	gui_print_string_(GUI_ROW_MAX, 0, string, text_color, bg_color);
 	return;
+}
+
+/**
+ * Print a string to last line
+ *
+ * @param string
+ * @param text_color
+ * @param bg_color
+ */
+void gutter_print_string_centered(char *string, uint16_t text_color,
+				  uint16_t bg_color)
+{
+	gui_print_string_centered(GUI_ROW_MAX, string, text_color, bg_color);
+	return;
+}
+
+void gutter_fill_screen(uint16_t bg_color)
+{
+	BSP_LCD_FillRect(0, gui_row_to_y_(GUI_ROW_MAX), ST7735_TFTWIDTH,
+			 FONT_HEIGHT, bg_color);
+}
+
+uint8_t cube_row_to_y(const uint8_t row)
+{
+	return row * 20;
+}
+
+uint8_t cube_col_to_x(const uint8_t col)
+{
+	return (col * 20) + 4;
+}
+
+void cube_render(const uint8_t row, const uint8_t col, uint16_t color)
+{
+	BSP_LCD_FillRect(cube_col_to_x(col), cube_row_to_y(row), 20, 20, color);
+}
+
+void cube_print_lifetime(const uint8_t row, const uint8_t col,
+			 const uint8_t num, const uint16_t text_color,
+			 const uint16_t bg_color)
+{
+	if (num > 9) {
+		return;
+	}
+	BSP_LCD_DrawChar(cube_col_to_x(col) + 7, cube_row_to_y(row) + 6,
+			 num + '0', text_color, bg_color,
+			 GUI_PIXEL_SCALING_FACTOR);
 }
 
 //------------BSP_LCD_DrawCrosshaire-------------------
@@ -1513,6 +1582,8 @@ void gutter_print_string(const uint8_t line, char *string, uint16_t text_color,
 // outputs: none
 void BSP_LCD_DrawCrosshair(int16_t x, int16_t y, int16_t color)
 {
-	BSP_LCD_DrawFastVLine(x, y - 4, 9, color);
-	BSP_LCD_DrawFastHLine(x - 4, y, 9, color);
+	BSP_LCD_DrawFastVLine(x, y - CROSSHAIR_ARM_LEN, CROSSHAIR_TOTAL_LEN,
+			      color);
+	BSP_LCD_DrawFastHLine(x - CROSSHAIR_ARM_LEN, y, CROSSHAIR_TOTAL_LEN,
+			      color);
 }

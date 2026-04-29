@@ -628,6 +628,16 @@
               <FileType>5</FileType>
               <FilePath>.\dbk_types.h</FilePath>
             </File>
+            <File>
+              <FileName>vector.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\vector.c</FilePath>
+            </File>
+            <File>
+              <FileName>vector.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\vector.h</FilePath>
+            </File>
           </Files>
         </Group>
       </Groups>

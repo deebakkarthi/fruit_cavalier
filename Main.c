@@ -95,8 +95,7 @@ void fthread_render(void)
 				      LCD_RED); // Draw a red crosshair
 
 		snprintf(buffer, sizeof(buffer), "X:%3d,Y:%3d", data.x, data.y);
-		gutter_print_string(0, buffer, 0xffff, PANELCOLOR);
-		gutter_print_string(1, "Scr: 0,HP: 3", 0xffff, PANELCOLOR);
+		gutter_print_string_centered(buffer, 0xffff, PANELCOLOR);
 		OS_bSignal(&LCDFree);
 		prevx = data.x;
 		prevy = data.y;

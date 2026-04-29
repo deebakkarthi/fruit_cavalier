@@ -286,11 +286,13 @@ void BSP_LCD_DrawCrosshair(int16_t x, int16_t y, int16_t bgColor);
 void gui_print_string_(uint8_t row, uint8_t col, char *string,
 		       uint16_t text_color, uint16_t bg_color);
 
-void gutter_print_string(const uint8_t line, char *string, uint16_t text_color,
-			 uint16_t bg_color);
-
 void gui_print_string_centered(const uint8_t row, char *string,
 			       const uint16_t text_color,
 			       const uint16_t bg_color);
 
 void cube_render(const uint8_t row, const uint8_t col, uint16_t color);
+
+void gutter_print_string(char *string, uint16_t text_color, uint16_t bg_color);
+
+void gutter_print_string_centered(char *string, uint16_t text_color,
+				  uint16_t bg_color);

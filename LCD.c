@@ -1514,26 +1514,30 @@ void gui_print_string_centered(const uint8_t row, char *string,
 	gui_print_string_(row, col, string, text_color, bg_color);
 }
 
-internal inline uint8_t gutter_line_to_row_(uint8_t line)
-{
-	return line == 0 ? GUI_ROW_MAX - 1 : GUI_ROW_MAX;
-}
-
 /**
- * Print a string to one of the two lines in the gutter. Illegal line number
- * results in NOP.
+ * Print a string to last line
  *
- * @param line
  * @param string
  * @param text_color
  * @param bg_color
  */
-void gutter_print_string(const uint8_t line, char *string, uint16_t text_color,
-			 uint16_t bg_color)
+void gutter_print_string(char *string, uint16_t text_color, uint16_t bg_color)
 {
-	if (line < GUTTER_NUM_LINES)
-		gui_print_string_(gutter_line_to_row_(line), 0, string,
-				  text_color, bg_color);
+	gui_print_string_(GUI_ROW_MAX, 0, string, text_color, bg_color);
+	return;
+}
+
+/**
+ * Print a string to last line
+ *
+ * @param string
+ * @param text_color
+ * @param bg_color
+ */
+void gutter_print_string_centered(char *string, uint16_t text_color,
+				  uint16_t bg_color)
+{
+	gui_print_string_centered(GUI_ROW_MAX, string, text_color, bg_color);
 	return;
 }
 

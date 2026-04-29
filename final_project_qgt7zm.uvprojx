@@ -451,6 +451,16 @@
               <FilePath>.\PORTE.h</FilePath>
             </File>
             <File>
+              <FileName>rand.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\rand.c</FilePath>
+            </File>
+            <File>
+              <FileName>rand.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\rand.h</FilePath>
+            </File>
+            <File>
               <FileName>startup.s</FileName>
               <FileType>2</FileType>
               <FilePath>.\startup.s</FilePath>
@@ -496,16 +506,6 @@
               <FilePath>.\Main.c</FilePath>
             </File>
             <File>
-              <FileName>rand.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>.\rand.c</FilePath>
-            </File>
-            <File>
-              <FileName>rand.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>.\rand.h</FilePath>
-            </File>
-            <File>
               <FileName>utils.c</FileName>
               <FileType>1</FileType>
               <FilePath>.\utils.c</FilePath>
@@ -519,6 +519,21 @@
               <FileName>dbk_types.h</FileName>
               <FileType>5</FileType>
               <FilePath>.\dbk_types.h</FilePath>
+            </File>
+            <File>
+              <FileName>sound.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\sound.c</FilePath>
+            </File>
+            <File>
+              <FileName>sound.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\sound.h</FilePath>
+            </File>
+            <File>
+              <FileName>tone_pitch.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\tone_pitch.h</FilePath>
             </File>
           </Files>
         </Group>
@@ -969,6 +984,16 @@
               <FilePath>.\PORTE.h</FilePath>
             </File>
             <File>
+              <FileName>rand.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\rand.c</FilePath>
+            </File>
+            <File>
+              <FileName>rand.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\rand.h</FilePath>
+            </File>
+            <File>
               <FileName>startup.s</FileName>
               <FileType>2</FileType>
               <FilePath>.\startup.s</FilePath>
@@ -1014,16 +1039,6 @@
               <FilePath>.\Main.c</FilePath>
             </File>
             <File>
-              <FileName>rand.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>.\rand.c</FilePath>
-            </File>
-            <File>
-              <FileName>rand.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>.\rand.h</FilePath>
-            </File>
-            <File>
               <FileName>utils.c</FileName>
               <FileType>1</FileType>
               <FilePath>.\utils.c</FilePath>
@@ -1037,6 +1052,21 @@
               <FileName>dbk_types.h</FileName>
               <FileType>5</FileType>
               <FilePath>.\dbk_types.h</FilePath>
+            </File>
+            <File>
+              <FileName>sound.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\sound.c</FilePath>
+            </File>
+            <File>
+              <FileName>sound.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\sound.h</FilePath>
+            </File>
+            <File>
+              <FileName>tone_pitch.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\tone_pitch.h</FilePath>
             </File>
           </Files>
         </Group>

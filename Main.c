@@ -8,6 +8,7 @@
 // Modified by Mustafa Hotaki 7/29/18, mkh3cf@virginia.edu
 // Created Team Epsilon 4/20/2026
 
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -40,6 +41,31 @@ int16_t prevx, prevy; // Previous x and y values of the crosshair
 uint8_t select; // joystick push
 
 bool running = true;
+int32_t curr_pos[2];
+int32_t prev_pos[2];
+bool hit = false;
+
+bool cube_hit(uint8_t x, uint8_t y)
+{
+	uint8_t cube_x, cube_y;
+	cube_x = cube_col_to_x(curr_pos[1]);
+	cube_y = cube_row_to_y(curr_pos[0]);
+
+	return (utils_inclusive_range(x, cube_x, cube_x + 20) &&
+		(utils_inclusive_range(y + CROSSHAIR_ARM_LEN, cube_y,
+				       cube_y + 20) ||
+		 utils_inclusive_range(y - CROSSHAIR_ARM_LEN, cube_y,
+				       cube_y + 20))) ||
+	       (utils_inclusive_range(y, cube_y, cube_y + 20) &&
+		(utils_inclusive_range(x + CROSSHAIR_ARM_LEN, cube_x,
+				       cube_x + 20) ||
+		 utils_inclusive_range(x - CROSSHAIR_ARM_LEN, cube_x,
+				       cube_x + 20)));
+
+	// return (utils_inclusive_range(prevx + CROSSHAIR_ARM_LEN, cube_x,
+	// 			      cube_x + 20) &&
+	// 	utils_inclusive_range(prevy, cube_y, cube_y + 20));
+}
 
 /**
  * A periodic task to update crosshair to match the current joystick input
@@ -69,6 +95,7 @@ void pthread_crosshair_update(void)
 	y = utils_clip(y - JOYSTICK_SENSITIVITY * raw_dy, CROSSHAIR_YMIN,
 		       CROSSHAIR_YMAX);
 
+	hit = cube_hit(x, y);
 	data.x = x;
 	data.y = y;
 
@@ -85,20 +112,34 @@ void fthread_crosshair_render(void)
 		// Pause if in the help menu
 		JsFifo_Get(&data);
 		OS_bWait(&LCDFree);
-
-		BSP_LCD_DrawCrosshair(prevx, prevy,
-				      LCD_BLACK); // Draw a black crosshair
-		BSP_LCD_DrawCrosshair(data.x, data.y,
-				      LCD_RED); // Draw a red crosshair
-		OS_bSignal(&LCDFree);
+		// If position changed clear the prev pos
+		if (prevx != data.x || prevy != data.y) {
+			BSP_LCD_DrawCrosshair(
+				prevx, prevy,
+				LCD_BLACK); // Draw a black crosshair
+			BSP_LCD_DrawCrosshair(data.x, data.y, LCD_RED);
+		}
 		prevx = data.x;
 		prevy = data.y;
+		// If position change clear the prev pos
+		if (prev_pos[0] != curr_pos[0] || prev_pos[1] != curr_pos[1]) {
+			cube_render(prev_pos[0], prev_pos[1], LCD_BLACK);
+			if (hit) {
+				cube_render(curr_pos[0], curr_pos[1], LCD_RED);
+				cube_render(curr_pos[0], curr_pos[1],
+					    LCD_BLACK);
+				Random_Position(curr_pos);
+				hit = false;
+			} else {
+				cube_render(curr_pos[0], curr_pos[1],
+					    LCD_GREEN);
+			}
+			BSP_LCD_DrawCrosshair(data.x, data.y, LCD_RED);
+		}
+		OS_bSignal(&LCDFree);
 	}
 	OS_Kill(); // done
 }
-
-int32_t curr_pos[2];
-int32_t prev_pos[2];
 
 void pthread_cube_update(void)
 {
@@ -123,51 +164,6 @@ void pthread_cube_update(void)
 		break;
 	}
 	}
-}
-
-bool cube_hit()
-{
-	uint8_t cube_x, cube_y;
-	cube_x = cube_col_to_x(prev_pos[1]);
-	cube_y = cube_row_to_y(prev_pos[0]);
-	UART_OutUDec(x);
-	UART_OutChar(',');
-	UART_OutUDec(y);
-	UART_OutChar('=');
-	UART_OutUDec(cube_x);
-	UART_OutChar(',');
-	UART_OutUDec(cube_y);
-	UART_OutCRLF();
-
-	return prevx >= cube_x && prevx <= (cube_x + 20) && prevy >= cube_y &&
-	       prevy <= (cube_y + 20);
-}
-
-void fthread_cube_render(void)
-{
-	Random_Position(curr_pos);
-	while (running) {
-		if (cube_hit()) {
-			OS_bWait(&LCDFree);
-			cube_render(prev_pos[0], prev_pos[1], LCD_BLACK);
-			cube_render(curr_pos[0], curr_pos[1], LCD_BLACK);
-			OS_bSignal(&LCDFree);
-			OS_Kill();
-		}
-		// Suspend when there is no change
-		while ((prev_pos[0] == curr_pos[0]) &&
-		       (prev_pos[1]) == (curr_pos[1])) {
-			OS_Suspend();
-		}
-		OS_bWait(&LCDFree);
-		// Erase
-		cube_render(prev_pos[0], prev_pos[1], LCD_BLACK);
-		// Render
-		cube_render(curr_pos[0], curr_pos[1], LCD_GREEN);
-		OS_bSignal(&LCDFree);
-		OS_Suspend();
-	}
-	OS_Kill();
 }
 
 // Button 1 push handler (toggle help menu)
@@ -216,6 +212,7 @@ int main(void)
 
 	// LCD is initially free
 	OS_InitSemaphore(&LCDFree, 1);
+	Random_Position(curr_pos);
 	// Add background threads
 	// 2 kHz real time sampling of PD3
 	OS_AddSW1Task(&SW1Push, 4);
@@ -224,7 +221,6 @@ int main(void)
 	OS_AddPeriodicThread(&pthread_cube_update, TIME_1S, 3);
 
 	OS_AddThread(fthread_crosshair_render, 128, 4);
-	OS_AddThread(fthread_cube_render, 128, 5);
 
 	OS_Launch(TIME_2MS); // doesn't return, interrupts enabled in here
 	return 0; // this never executes

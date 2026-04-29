@@ -43,6 +43,7 @@ uint8_t select; // joystick push
 bool running = true;
 int32_t curr_pos[2];
 int32_t prev_pos[2];
+Sema4Type pos_free;
 bool hit = false;
 
 bool cube_hit(uint8_t x, uint8_t y)
@@ -95,7 +96,6 @@ void pthread_crosshair_update(void)
 	y = utils_clip(y - JOYSTICK_SENSITIVITY * raw_dy, CROSSHAIR_YMIN,
 		       CROSSHAIR_YMAX);
 
-	hit = cube_hit(x, y);
 	data.x = x;
 	data.y = y;
 
@@ -112,37 +112,46 @@ void fthread_crosshair_render(void)
 		// Pause if in the help menu
 		JsFifo_Get(&data);
 		OS_bWait(&LCDFree);
-		// If position changed clear the prev pos
+		OS_bWait(&pos_free);
+		// Clear the last position regardless
+		if (cube_hit(data.x, data.y)) {
+			cube_render(prev_pos[0], prev_pos[1], BGCOLOR);
+			cube_render(curr_pos[0], curr_pos[1], BGCOLOR);
+			Random_Position(curr_pos);
+		} else {
+			// Only re-render on change
+			if (curr_pos[0] != prev_pos[0] ||
+			    curr_pos[1] != prev_pos[1]) {
+				cube_render(prev_pos[0], prev_pos[1], BGCOLOR);
+				cube_render(curr_pos[0], curr_pos[1],
+					    LCD_ORANGE);
+			}
+		}
+		// Don't clear and draw in the same place. It leaves a weird
+		// artifact
 		if (prevx != data.x || prevy != data.y) {
+			// If position changed clear the prev pos
 			BSP_LCD_DrawCrosshair(
 				prevx, prevy,
 				LCD_BLACK); // Draw a black crosshair
-			BSP_LCD_DrawCrosshair(data.x, data.y, LCD_RED);
 		}
+		// Always draw the red crosshair
+		BSP_LCD_DrawCrosshair(data.x, data.y, LCD_RED);
+		// Store the current values as prev for next iteration
 		prevx = data.x;
 		prevy = data.y;
-		// If position change clear the prev pos
-		if (prev_pos[0] != curr_pos[0] || prev_pos[1] != curr_pos[1]) {
-			cube_render(prev_pos[0], prev_pos[1], LCD_BLACK);
-			if (hit) {
-				cube_render(curr_pos[0], curr_pos[1], LCD_RED);
-				cube_render(curr_pos[0], curr_pos[1],
-					    LCD_BLACK);
-				Random_Position(curr_pos);
-				hit = false;
-			} else {
-				cube_render(curr_pos[0], curr_pos[1],
-					    LCD_GREEN);
-			}
-			BSP_LCD_DrawCrosshair(data.x, data.y, LCD_RED);
-		}
 		OS_bSignal(&LCDFree);
+		OS_bSignal(&pos_free);
 	}
 	OS_Kill(); // done
 }
 
 void pthread_cube_update(void)
 {
+	// If someone else is accessing don't update the position
+	if (!pos_free.Value) {
+		return;
+	}
 	prev_pos[0] = curr_pos[0];
 	prev_pos[1] = curr_pos[1];
 	int dir = Random_Direction();
@@ -164,6 +173,7 @@ void pthread_cube_update(void)
 		break;
 	}
 	}
+	OS_bSignal(&pos_free);
 }
 
 // Button 1 push handler (toggle help menu)
@@ -212,6 +222,7 @@ int main(void)
 
 	// LCD is initially free
 	OS_InitSemaphore(&LCDFree, 1);
+	OS_InitSemaphore(&pos_free, 1);
 	Random_Position(curr_pos);
 	// Add background threads
 	// 2 kHz real time sampling of PD3

@@ -48,6 +48,7 @@ Sema4Type pos_free;
 int32_t curr_pos[2];
 int32_t prev_pos[2];
 uint16_t lifetime = 9;
+int dir;
 bool hit = false;
 
 bool cube_hit(uint8_t x, uint8_t y)
@@ -171,7 +172,6 @@ void pthread_cube_update(void)
 	prev_pos[0] = curr_pos[0];
 	prev_pos[1] = curr_pos[1];
 	lifetime--;
-	int dir = Random_Direction();
 	switch (dir) {
 	case UP: {
 		curr_pos[0] = utils_clip(curr_pos[0] + 1, 0, GRID_ROWS - 1);
@@ -189,6 +189,10 @@ void pthread_cube_update(void)
 		curr_pos[1] = utils_clip(curr_pos[1] - 1, 0, GRID_COLS - 1);
 		break;
 	}
+	}
+	// We are stuck, change direction
+	if (curr_pos[0] == prev_pos[0] && curr_pos[1] == prev_pos[1]) {
+		dir = Random_Direction();
 	}
 }
 
@@ -239,13 +243,16 @@ int main(void)
 	// LCD is initially free
 	OS_InitSemaphore(&LCDFree, 1);
 	OS_InitSemaphore(&pos_free, 1);
+
 	Random_Position(curr_pos);
+	dir = Random_Direction();
+
 	// Add background threads
 	// 2 kHz real time sampling of PD3
 	OS_AddSW1Task(&SW1Push, 4);
 	OS_AddSW2Task(&SW2Push, 4);
 	OS_AddPeriodicThread(&pthread_crosshair_update, PERIOD, 3);
-	OS_AddPeriodicThread(&pthread_cube_update, TIME_1S, 3);
+	OS_AddPeriodicThread(&pthread_cube_update, TIME_1S / 2, 3);
 
 	OS_AddThread(fthread_crosshair_render, 128, 4);
 

@@ -362,6 +362,8 @@ void OS_Kill(void)
 			break; // find the previous used tcb
 	}
 	ThreadNum--;
+	UART_OutUDec(ThreadNum);
+	UART_OutCRLF();
 	tcbs[i].next = tcbs[thread].next;
 	OS_Suspend(); // switch the thread
 }

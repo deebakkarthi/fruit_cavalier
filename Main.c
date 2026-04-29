@@ -43,6 +43,8 @@ uint8_t select; // joystick push
 bool running = true;
 uint16_t score = 0;
 uint16_t hearts = 5;
+Sema4Type game_over_done;
+Sema4Type render_done;
 
 Sema4Type pos_free;
 int32_t curr_pos[2];
@@ -80,35 +82,33 @@ bool cube_hit(uint8_t x, uint8_t y)
  */
 void pthread_crosshair_update(void)
 {
-	if (running) {
-		// TODO don't read when game paused
-		uint16_t raw_x, raw_y;
-		float raw_dx, raw_dy;
-		uint8_t select;
-		jsDataType data;
+	// TODO don't read when game paused
+	uint16_t raw_x, raw_y;
+	float raw_dx, raw_dy;
+	uint8_t select;
+	jsDataType data;
 
-		// Read analog values
-		BSP_Joystick_Input(&raw_x, &raw_y, &select);
+	// Read analog values
+	BSP_Joystick_Input(&raw_x, &raw_y, &select);
 
-		// Scale to [-1, +1]
-		raw_dx = (float)(raw_x - origin[0]) / 2048.0;
-		raw_dy = (float)(raw_y - origin[1]) / 2048.0;
+	// Scale to [-1, +1]
+	raw_dx = (float)(raw_x - origin[0]) / 2048.0;
+	raw_dy = (float)(raw_y - origin[1]) / 2048.0;
 
-		// Non-linear map
-		raw_dx = utils_cubic_gain(raw_dx);
-		raw_dy = utils_cubic_gain(raw_dy);
+	// Non-linear map
+	raw_dx = utils_cubic_gain(raw_dx);
+	raw_dy = utils_cubic_gain(raw_dy);
 
-		// Scale by SENSITIVITY as utils_cubic_gain's range is [-1, 1] which is too small
-		x = utils_clip(x + JOYSTICK_SENSITIVITY * raw_dx,
-			       CROSSHAIR_XMIN, CROSSHAIR_XMAX);
-		y = utils_clip(y - JOYSTICK_SENSITIVITY * raw_dy,
-			       CROSSHAIR_YMIN, CROSSHAIR_YMAX);
+	// Scale by SENSITIVITY as utils_cubic_gain's range is [-1, 1] which is too small
+	x = utils_clip(x + JOYSTICK_SENSITIVITY * raw_dx, CROSSHAIR_XMIN,
+		       CROSSHAIR_XMAX);
+	y = utils_clip(y - JOYSTICK_SENSITIVITY * raw_dy, CROSSHAIR_YMIN,
+		       CROSSHAIR_YMAX);
 
-		data.x = x;
-		data.y = y;
+	data.x = x;
+	data.y = y;
 
-		JsFifo_Put(data);
-	}
+	JsFifo_Put(data);
 }
 
 /**
@@ -118,6 +118,14 @@ void fthread_render(void)
 {
 	jsDataType data;
 	char buffer[17];
+
+	//Wait for gave_over to be killed.
+	OS_Wait(&game_over_done);
+
+	OS_bWait(&LCDFree);
+	BSP_LCD_FillScreen(BGCOLOR);
+	gutter_fill_screen(PANELCOLOR);
+	OS_bSignal(&LCDFree);
 	while (running) {
 		// Pause if in the help menu
 		JsFifo_Get(&data);
@@ -164,56 +172,63 @@ void fthread_render(void)
 		gutter_print_string_centered(buffer, LCD_WHITE, PANELCOLOR);
 		OS_bSignal(&LCDFree);
 	}
+	UART_OutString("render kill\r\n");
+	// signal that you are done
+	OS_bSignal(&render_done);
 	OS_Kill(); // done
 }
 
 void fthread_game_over(void)
 {
+	char buffer[19];
+	// Wait for render to be killed.
+	OS_bWait(&render_done);
+
 	OS_bWait(&LCDFree);
 	BSP_LCD_FillScreen(BGCOLOR);
 	gui_print_string_centered(7, "Game Over", LCD_WHITE, BGCOLOR);
+	snprintf(buffer, sizeof(buffer), "Your Score was %3d", score);
+	gui_print_string_centered(9, buffer, LCD_WHITE, BGCOLOR);
+	gui_print_string_centered(8, "Press S2 to restart", LCD_WHITE, BGCOLOR);
+	OS_bSignal(&LCDFree);
 	while (!running) {
 	}
-	OS_bSignal(&LCDFree);
+
+	// Signal that you are done so that render can start
+	OS_bSignal(&game_over_done);
 	OS_Kill();
 }
 
 void pthread_cube_update(void)
 {
-	if (running) {
-		// If someone else is accessing don't update the position
-		if (!pos_free.Value) {
-			return;
-		}
-		prev_pos[0] = curr_pos[0];
-		prev_pos[1] = curr_pos[1];
-		lifetime--;
-		switch (dir) {
-		case UP: {
-			curr_pos[0] =
-				utils_clip(curr_pos[0] + 1, 0, GRID_ROWS - 1);
-			break;
-		}
-		case DOWN: {
-			curr_pos[0] =
-				utils_clip(curr_pos[0] - 1, 0, GRID_ROWS - 1);
-			break;
-		}
-		case RIGHT: {
-			curr_pos[1] =
-				utils_clip(curr_pos[1] + 1, 0, GRID_COLS - 1);
-			break;
-		}
-		case LEFT: {
-			curr_pos[1] =
-				utils_clip(curr_pos[1] - 1, 0, GRID_COLS - 1);
-			break;
-		}
-		}
-		// We are stuck, change direction
-		if (curr_pos[0] == prev_pos[0] && curr_pos[1] == prev_pos[1]) {
-			dir = Random_Direction();
-		}
+	// If someone else is accessing don't update the position
+	if (!pos_free.Value) {
+		return;
+	}
+	prev_pos[0] = curr_pos[0];
+	prev_pos[1] = curr_pos[1];
+	lifetime--;
+	switch (dir) {
+	case UP: {
+		curr_pos[0] = utils_clip(curr_pos[0] + 1, 0, GRID_ROWS - 1);
+		break;
+	}
+	case DOWN: {
+		curr_pos[0] = utils_clip(curr_pos[0] - 1, 0, GRID_ROWS - 1);
+		break;
+	}
+	case RIGHT: {
+		curr_pos[1] = utils_clip(curr_pos[1] + 1, 0, GRID_COLS - 1);
+		break;
+	}
+	case LEFT: {
+		curr_pos[1] = utils_clip(curr_pos[1] - 1, 0, GRID_COLS - 1);
+		break;
+	}
+	}
+	// We are stuck, change direction
+	if (curr_pos[0] == prev_pos[0] && curr_pos[1] == prev_pos[1]) {
+		dir = Random_Direction();
 	}
 }
 
@@ -235,9 +250,7 @@ void SW2Push(void)
 {
 	if (OS_MsTime() > 20) { // debounce
 		if (running) {
-			if (OS_AddThread(&fthread_game_over, 128, 1)) {
-				OS_ClearMsTime();
-			}
+			OS_AddThread(&fthread_game_over, 128, 4);
 		} else {
 			game_init();
 		}
@@ -254,9 +267,6 @@ void Random_Init(void)
 
 void game_init(void)
 {
-	BSP_LCD_FillScreen(BGCOLOR);
-	gutter_fill_screen(PANELCOLOR);
-
 	Random_Init();
 	JsFifo_Init();
 	// Reset joystick
@@ -265,6 +275,8 @@ void game_init(void)
 	// LCD is initially free
 	OS_InitSemaphore(&LCDFree, 1);
 	OS_InitSemaphore(&pos_free, 1);
+	OS_InitSemaphore(&game_over_done, 1);
+	OS_InitSemaphore(&render_done, 0);
 
 	score = 0;
 	lifetime = 9;
@@ -275,7 +287,7 @@ void game_init(void)
 	Random_Position(curr_pos);
 	dir = Random_Direction();
 
-	OS_AddThread(fthread_render, 128, 4);
+	OS_AddThread(&fthread_render, 128, 4);
 }
 
 //******************* Main Function**********

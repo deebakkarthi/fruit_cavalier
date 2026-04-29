@@ -1537,6 +1537,21 @@ void gutter_print_string(const uint8_t line, char *string, uint16_t text_color,
 	return;
 }
 
+internal inline uint8_t cube_row_to_y(const uint8_t row)
+{
+	return row * 18;
+}
+
+internal inline uint8_t cube_col_to_x(const uint8_t col)
+{
+	return (col * 21) + 1;
+}
+
+void cube_render(const uint8_t row, const uint8_t col, uint16_t color)
+{
+	BSP_LCD_FillRect(cube_col_to_x(col), cube_row_to_y(row), 21, 18, color);
+}
+
 //------------BSP_LCD_DrawCrosshaire-------------------
 // Draw a crosshair at the given coordinates
 // inputs: 	x				specifies the x coordinate (0 to 127)

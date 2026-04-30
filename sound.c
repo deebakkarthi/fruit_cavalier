@@ -56,29 +56,39 @@ void PWM1Generator3_Handler(void)
 	foo++;
 }
 
-//int playSound = 0;
-//int duration = 500;
-
-int num_notes = 2;
-uint32_t notes[] = {NOTE_C5, NOTE_G5};
-uint32_t durations[] = {250, 250};
+int num_notes = 5;
+uint32_t notes[] = {NOTE_C5, NOTE_NONE, NOTE_C5, NOTE_NONE, NOTE_G5};
+uint32_t durations[] = {100, 50, 100, 50, 150};
 
 void PlayNotes(void)
 {
 	uint32_t lastTime, currTime, timeDiff;
-	Sound_Set_Enabled(1);
+	uint32_t currNote, currDuration;
 	
 	for (int i = 0; i < num_notes; i++)
 	{
 		// Play new pitch every duration
 		lastTime = OS_MsTime();
-		Sound_Set_Pitch(notes[i]);
+		currNote = notes[i];
+		currDuration = durations[i];
+		
+		if (currNote != NOTE_NONE)
+		{
+			Sound_Set_Enabled(1); // Play
+			Sound_Set_Pitch(notes[i]);
+		}
+		else
+		{
+			Sound_Set_Enabled(0); // Don't play
+		}
 		do
 		{
 			currTime = OS_MsTime();
 			timeDiff = currTime - lastTime;
-		} while (timeDiff < durations[i]);
+		} while (timeDiff < currDuration);
 	}
+	
+	// Turn off sound when done
 	Sound_Set_Enabled(0);
 	OS_Kill();
 }

@@ -11,7 +11,7 @@
 #include "tm4c123gh6pm.h"
 #include "tone_pitch.h"
 
-static int foo;
+Sema4Type buzzerFree;
 
 void Sound_Init(void)
 {
@@ -32,6 +32,8 @@ void Sound_Init(void)
 	PWM1_3_CTL_R &= ~PWM_1_CTL_ENABLE; // PWM generator enable
 	PWM1_ENABLE_R |= PWM_ENABLE_PWM6EN; // PWM master enable
 	SYSCTL_RCGCPWM_R |= 0x02; // activate PWM1
+	
+	OS_InitSemaphore(&buzzerFree, 1);
 }
 
 void Sound_Set_Pitch(uint32_t pitch)
@@ -51,31 +53,22 @@ void Sound_Set_Enabled(int enabled)
 	}
 }
 
-void PWM1Generator3_Handler(void)
-{
-	foo++;
-}
-
-int num_notes = 5;
-uint32_t notes[] = {NOTE_C5, NOTE_NONE, NOTE_C5, NOTE_NONE, NOTE_G5};
-uint32_t durations[] = {100, 50, 100, 50, 150};
-
-void PlayNotes(void)
+void Sound_Play_Notes(int num, uint32_t *pitches, uint32_t *durations)
 {
 	uint32_t lastTime, currTime, timeDiff;
 	uint32_t currNote, currDuration;
 	
-	for (int i = 0; i < num_notes; i++)
+	for (int i = 0; i < num; i++)
 	{
 		// Play new pitch every duration
 		lastTime = OS_MsTime();
-		currNote = notes[i];
+		currNote = pitches[i];
 		currDuration = durations[i];
 		
 		if (currNote != NOTE_NONE)
 		{
 			Sound_Set_Enabled(1); // Play
-			Sound_Set_Pitch(notes[i]);
+			Sound_Set_Pitch(currNote);
 		}
 		else
 		{
@@ -90,13 +83,46 @@ void PlayNotes(void)
 	
 	// Turn off sound when done
 	Sound_Set_Enabled(0);
+}
+
+void PlayGoodSound(void)
+{
+	static int num_notes = 5;
+	static uint32_t pitches[] = {NOTE_C5, NOTE_NONE, NOTE_C5, NOTE_NONE, NOTE_G5};
+	static uint32_t durations[] = {100, 50, 100, 50, 150};
+	
+	OS_Wait(&buzzerFree);
+	Sound_Play_Notes(num_notes, pitches, durations);
+	OS_Signal(&buzzerFree);
+	OS_Kill();
+}
+
+void PlayBadSound(void)
+{
+	static int num_notes = 5;
+	static uint32_t pitches[] = {NOTE_C5, NOTE_NONE, NOTE_B4, NOTE_NONE, NOTE_A4};
+	static uint32_t durations[] = {100, 50, 100, 50, 150};
+	
+	OS_Wait(&buzzerFree);
+	Sound_Play_Notes(num_notes, pitches, durations);
+	OS_Signal(&buzzerFree);
 	OS_Kill();
 }
 
 void Sound_SW1Push(void)
 {
 	if (OS_MsTime() > 20) { // debounce
-		if (OS_AddThread(&PlayNotes, 128, 1)) {
+		if (OS_AddThread(&PlayGoodSound, 128, 1)) {
+			OS_ClearMsTime();
+		}
+		OS_ClearMsTime(); // at least 20ms between touches
+	}
+}
+
+void Sound_SW2Push(void)
+{
+	if (OS_MsTime() > 20) { // debounce
+		if (OS_AddThread(&PlayBadSound, 128, 1)) {
 			OS_ClearMsTime();
 		}
 		OS_ClearMsTime(); // at least 20ms between touches
@@ -117,9 +143,11 @@ int main(void)
 	OS_Init(); // initialize to 80 MHz
 	Sound_Init();
 	
-	OS_AddThread(&PlayNotes, 128, 2); // main thread
+	OS_AddThread(&PlayGoodSound, 128, 2); // main thread
+	OS_AddThread(&PlayBadSound, 128, 2); // main thread
 	//OS_AddThread(&Dummy, 128, 3); // dummy thread
-	//OS_AddSW1Task(&Sound_SW1Push, 1); // button listener
+	//OS_AddSW1Task(&Sound_SW1Push, 2); // button listener
+	//OS_AddSW2Task(&Sound_SW2Push, 2); // button listener
 	OS_Launch(TIME_2MS); // doesn't return
 	return 0;
 }

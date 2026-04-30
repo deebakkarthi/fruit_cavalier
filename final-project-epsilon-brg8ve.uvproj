@@ -564,16 +564,6 @@
               <FilePath>.\PLL.h</FilePath>
             </File>
             <File>
-              <FileName>PORTE.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>.\PORTE.c</FilePath>
-            </File>
-            <File>
-              <FileName>PORTE.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>.\PORTE.h</FilePath>
-            </File>
-            <File>
               <FileName>rand.c</FileName>
               <FileType>1</FileType>
               <FilePath>.\rand.c</FilePath>

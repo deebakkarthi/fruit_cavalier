@@ -8,11 +8,12 @@
 
 #define gameMain 0 // Main.c
 #define randMain 1 // rand.c
+#define soundMain 2 // sound.c
 
 /*
  * Which main method to use
  */
-#define WHICH_MAIN gameMain
+#define WHICH_MAIN soundMain
 
 /*
  * Whether to print out debug information

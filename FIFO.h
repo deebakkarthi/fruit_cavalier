@@ -48,6 +48,9 @@ int JsFifo_Put(jsDataType data);
 // remove element from front of pointer FIFO
 // return RXFIFOSUCCESS if successful
 int JsFifo_Get(jsDataType *datapt);
+// check element from front of pointer FIFO
+// return RXFIFOSUCCESS if successful
+int JsFifo_Peek(jsDataType *datapt);
 // number of elements in pointer FIFO
 // 0 to RXFIFOSIZE-1
 uint32_t JsFifo_Size(void);

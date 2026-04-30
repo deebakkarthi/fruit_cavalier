@@ -18,4 +18,9 @@ void Sound_Init(void);
  */
 void Sound_Set_Pitch(uint32_t pitch);
 
+/*
+ * Set whether the buzzer should play sound
+ */
+void Sound_Set_Enabled(int enabled);
+
 #endif

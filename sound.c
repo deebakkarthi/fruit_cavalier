@@ -11,6 +11,8 @@
 #include "tm4c123gh6pm.h"
 #include "tone_pitch.h"
 
+static int foo;
+
 void Sound_Init(void)
 {
 	SYSCTL_RCGCPWM_R |= 0x02;	// enable PWM Mod 1
@@ -49,13 +51,43 @@ void Sound_Set_Enabled(int enabled)
 	}
 }
 
+void PWM1Generator3_Handler(void)
+{
+	foo++;
+}
+
+int playSound = 0;
+int duration = 500;
+
+void ThreadFunc(void)
+{
+	uint32_t lastTime, currTime, timeDiff;
+	
+	while (1)
+	{
+		lastTime = OS_MsTime();
+		do
+		{
+			// Toggle sound every 500 ms
+			currTime = OS_MsTime();
+			timeDiff = currTime - lastTime;
+		} while (timeDiff < duration);
+		
+		playSound = !playSound;
+		Sound_Set_Enabled(playSound);
+	}
+}
+
 #if WHICH_MAIN == soundMain
 int main(void)
 {
-	PLL_Init(Bus80MHz);
+	OS_Init(); // initialize to 80 MHz
 	Sound_Init();
 	Sound_Set_Pitch(NOTE_C5); // Load generator pitch
-	Sound_Set_Enabled(1); // Enable PWM generator
+	Sound_Set_Enabled(playSound); // Enable PWM generator
+	
+	OS_AddThread(&ThreadFunc, 128, 3); // add thread
+	OS_Launch(TIME_2MS); // doesn't return
 	return 0;
 }
 #endif

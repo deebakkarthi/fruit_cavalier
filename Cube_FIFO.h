@@ -45,7 +45,7 @@ typedef struct {
 void CubeFifo_Init(void);
 // add element to end of pointer FIFO
 // return RXFIFOSUCCESS if successful
-int CubeFifo_Put(cubeDataType data);
+int CubeFifo_Put(cubeDataType *data);
 // remove element from front of pointer FIFO
 // return RXFIFOSUCCESS if successful
 int CubeFifo_Get(cubeDataType *datapt);

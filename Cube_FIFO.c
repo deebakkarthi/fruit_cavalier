@@ -46,7 +46,7 @@ void CubeFifo_Init(void)
 }
 // add element to end of pointer FIFO
 // return RXFIFOSUCCESS if successful
-int CubeFifo_Put(cubeDataType data)
+int CubeFifo_Put(cubeDataType *data)
 {
 	cubeDataType volatile *nextPutPt;
 	nextPutPt = CubePutPt + 1;
@@ -56,7 +56,8 @@ int CubeFifo_Put(cubeDataType data)
 	if (nextPutPt == CubeGetPt) {
 		return (CUBEFIFOFAIL); // Failed, fifo full
 	} else {
-		*(CubePutPt) = data; // Put
+		CubePutPt->row = data->row;
+		CubePutPt->col = data->col;
 		CubePutPt = nextPutPt; // Success, update
 		OS_Signal(&CubeFifoAvailable);
 		return (CUBEFIFOSUCCESS);
@@ -67,29 +68,38 @@ int CubeFifo_Put(cubeDataType data)
 int CubeFifo_Get(cubeDataType *datapt)
 {
 	OS_Wait(&CubeFifoAvailable);
+	// Empty
 	*datapt = *(CubeGetPt++);
 	if (CubeGetPt == &CubeFifo[CUBEFIFOSIZE]) {
 		CubeGetPt = &CubeFifo[0]; // wrap
 	}
 	return (CUBEFIFOSUCCESS);
 }
-// check element from front of pointer FIFO
+// check element from back of pointer FIFO
 // return RXFIFOSUCCESS if successful
 int CubeFifo_Front(cubeDataType *datapt)
 {
-	OS_Wait(&CubeFifoAvailable);
-	*datapt = *(CubeGetPt);
-	OS_Signal(&CubeFifoAvailable); // Did not consume
-	return (CUBEFIFOSUCCESS);
+	// OS_Wait(&CubeFifoAvailable);
+	if (CubeGetPt == CubeFifo && CubeGetPt == CubeFifo) {
+		return CUBEFIFOFAIL;
+	}
+	datapt->col = CubeGetPt->col;
+	datapt->row = CubeGetPt->row;
+	return CUBEFIFOSUCCESS;
+	// OS_Signal(&CubeFifoAvailable); // Did not consume
 }
 // check element from back of pointer FIFO
 // return RXFIFOSUCCESS if successful
 int CubeFifo_Back(cubeDataType *datapt)
 {
-	OS_Wait(&CubeFifoAvailable);
-	*datapt = *(CubePutPt);
-	OS_Signal(&CubeFifoAvailable); // Did not consume
-	return (CUBEFIFOSUCCESS);
+	// OS_Wait(&CubeFifoAvailable);
+	if (CubeGetPt == CubeFifo && CubeGetPt == CubeFifo) {
+		return CUBEFIFOFAIL;
+	}
+	datapt->col = CubePutPt->col;
+	datapt->row = CubePutPt->row;
+	return CUBEFIFOSUCCESS;
+	// OS_Signal(&CubeFifoAvailable); // Did not consume
 }
 // number of elements in pointer FIFO
 // 0 to RXFIFOSIZE-1

@@ -86,15 +86,24 @@ void Sound_Play_Notes(int num, uint32_t *pitches, uint32_t *durations)
 	Sound_Set_Enabled(0);
 }
 
+#if WHICH_MAIN == soundMain
+
+//static Sema4Type playSound1, playSound2;
+
 void PlayGoodSound(void)
 {
 	static int num_notes = 5;
 	static uint32_t pitches[] = {NOTE_C5, NOTE_NONE, NOTE_C5, NOTE_NONE, NOTE_G5};
 	static uint32_t durations[] = {50, 50, 50, 50, 100, 50};
 	
-	OS_Wait(&buzzerFree);
-	Sound_Play_Notes(num_notes, pitches, durations);
-	OS_Signal(&buzzerFree);
+  //while (1)
+	//{
+		// Wait until sound should play
+		//OS_bWait(&playSound1);
+		OS_bWait(&buzzerFree);
+		Sound_Play_Notes(num_notes, pitches, durations);
+		OS_bSignal(&buzzerFree);
+	//}
 	OS_Kill();
 }
 
@@ -104,9 +113,13 @@ void PlayBadSound(void)
 	static uint32_t pitches[] = {NOTE_C5, NOTE_NONE, NOTE_B4, NOTE_NONE, NOTE_A4};
 	static uint32_t durations[] = {50, 50, 50, 50, 100, 50};
 	
-	OS_Wait(&buzzerFree);
-	Sound_Play_Notes(num_notes, pitches, durations);
-	OS_Signal(&buzzerFree);
+	//while (1)
+	//{
+		//OS_bWait(&playSound2);
+		OS_bWait(&buzzerFree);
+		Sound_Play_Notes(num_notes, pitches, durations);
+		OS_bSignal(&buzzerFree);
+	//}
 	OS_Kill();
 }
 
@@ -114,6 +127,8 @@ void Sound_SW1Push(void)
 {
 	if (OS_MsTime() > 20) { // debounce
 		OS_AddThread(&PlayGoodSound, 128, 1);
+		// Signal should play sound
+		//OS_bSignal(&playSound1);
 		OS_ClearMsTime(); // at least 20ms between touches
 	}
 }
@@ -122,27 +137,44 @@ void Sound_SW2Push(void)
 {
 	if (OS_MsTime() > 20) { // debounce
 		OS_AddThread(&PlayBadSound, 128, 1);
+		//OS_bSignal(&playSound2);
 		OS_ClearMsTime(); // at least 20ms between touches
 	}
 }
 
 void Dummy(void)
 {
+	int a = 0;
+	int b = 1;
+	
 	while (1)
 	{
+		a += 1;
+		b *= a;
 		OS_Suspend();
 	}
 }
 
-#if WHICH_MAIN == soundMain
 int main(void)
 {
 	OS_Init(); // initialize to 80 MHz
 	Sound_Init();
 	
-	OS_AddThread(&PlayGoodSound, 128, 2); // main thread
-	OS_AddThread(&PlayBadSound, 128, 2); // main thread
-	//OS_AddThread(&Dummy, 128, 3); // dummy foreground thread
+	//OS_InitSemaphore(&playSound1, 0);
+	//OS_InitSemaphore(&playSound2, 0);
+	
+	OS_AddThread(&PlayGoodSound, 128, 1); // main thread
+	OS_AddThread(&PlayBadSound, 128, 1); // main thread
+	OS_AddThread(&Dummy, 128, 3); // dummy foreground thread
+	
+	// Playing sound with buttons
+	// Seems to have a lot of issues
+	// Works fine when debugging breakpoints
+	// Sound may get stuck in middle
+	// or may not get played at all
+	// Multiple threads being added
+	// or old threads not dying
+	// due to GPIO_PortD_Handler and DebouncePD6/DebouncePD7
 	//OS_AddSW1Task(&Sound_SW1Push, 2); // button listener
 	//OS_AddSW2Task(&Sound_SW2Push, 2); // button listener
 	OS_Launch(TIME_2MS); // doesn't return

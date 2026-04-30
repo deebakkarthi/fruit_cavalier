@@ -1,6 +1,11 @@
+// tone_pitch.h
+// Defines buzzer note pitches
+// Team Epsilon 4/29/26
+
 #ifndef TONE_PITCH_H_
 #define TONE_PITCH_H_
 
+#define NOTE_NONE 0
 #define NOTE_B0  31
 #define NOTE_C1  33
 #define NOTE_CS1 35

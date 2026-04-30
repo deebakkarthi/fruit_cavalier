@@ -36,7 +36,7 @@ void Sound_Init(void)
 
 void Sound_Set_Pitch(uint32_t pitch)
 {
-	PWM1_3_LOAD_R |= (20000000 / pitch) - 1;
+	PWM1_3_LOAD_R = (20000000 / pitch) - 1;
 }
 
 void Sound_Set_Enabled(int enabled)
@@ -56,25 +56,48 @@ void PWM1Generator3_Handler(void)
 	foo++;
 }
 
-int playSound = 0;
-int duration = 500;
+//int playSound = 0;
+//int duration = 500;
 
-void ThreadFunc(void)
+int num_notes = 2;
+uint32_t notes[] = {NOTE_C5, NOTE_G5};
+uint32_t durations[] = {250, 250};
+
+void PlayNotes(void)
 {
 	uint32_t lastTime, currTime, timeDiff;
+	Sound_Set_Enabled(1);
 	
-	while (1)
+	for (int i = 0; i < num_notes; i++)
 	{
+		// Play new pitch every duration
 		lastTime = OS_MsTime();
+		Sound_Set_Pitch(notes[i]);
 		do
 		{
-			// Toggle sound every 500 ms
 			currTime = OS_MsTime();
 			timeDiff = currTime - lastTime;
-		} while (timeDiff < duration);
-		
-		playSound = !playSound;
-		Sound_Set_Enabled(playSound);
+		} while (timeDiff < durations[i]);
+	}
+	Sound_Set_Enabled(0);
+	OS_Kill();
+}
+
+void Sound_SW1Push(void)
+{
+	if (OS_MsTime() > 20) { // debounce
+		if (OS_AddThread(&PlayNotes, 128, 1)) {
+			OS_ClearMsTime();
+		}
+		OS_ClearMsTime(); // at least 20ms between touches
+	}
+}
+
+void Dummy(void)
+{
+	while (1)
+	{
+		OS_Suspend();
 	}
 }
 
@@ -83,10 +106,10 @@ int main(void)
 {
 	OS_Init(); // initialize to 80 MHz
 	Sound_Init();
-	Sound_Set_Pitch(NOTE_C5); // Load generator pitch
-	Sound_Set_Enabled(playSound); // Enable PWM generator
 	
-	OS_AddThread(&ThreadFunc, 128, 3); // add thread
+	OS_AddThread(&PlayNotes, 128, 2); // main thread
+	//OS_AddThread(&Dummy, 128, 3); // dummy thread
+	//OS_AddSW1Task(&Sound_SW1Push, 1); // button listener
 	OS_Launch(TIME_2MS); // doesn't return
 	return 0;
 }

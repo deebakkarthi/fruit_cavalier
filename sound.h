@@ -5,9 +5,17 @@
 #ifndef _SOUND_H_
 #define _SOUND_H_
 
+#include <stdint.h>
+
 /*
  * Initialize the pulse width modulator (PWM)
+ * See datasheet p. 1239
  */
 void Sound_Init(void);
+
+/*
+ * Set the buzzer pitch
+ */
+void Sound_Set_Pitch(uint32_t pitch);
 
 #endif

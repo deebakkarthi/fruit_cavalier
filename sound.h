@@ -25,6 +25,7 @@ void Sound_Set_Enabled(int enabled);
 
 /*
  * Play a sequence of notes with give size, pitches, and durations.
+ * Note: durations are in ms
  */
 void Sound_Play_Notes(int num, uint32_t *pitches, uint32_t *durations);
 

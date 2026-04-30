@@ -61,9 +61,10 @@ void Sound_Play_Notes(int num, uint32_t *pitches, uint32_t *durations)
 	for (int i = 0; i < num; i++)
 	{
 		// Play new pitch every duration
-		lastTime = OS_MsTime();
+		lastTime = OS_Time();
 		currNote = pitches[i];
-		currDuration = durations[i];
+		currDuration = durations[i] * 80000;
+		// Divide 12.5 ns cycles by 12.5e-6 to get ms
 		
 		if (currNote != NOTE_NONE)
 		{
@@ -76,8 +77,8 @@ void Sound_Play_Notes(int num, uint32_t *pitches, uint32_t *durations)
 		}
 		do
 		{
-			currTime = OS_MsTime();
-			timeDiff = currTime - lastTime;
+			currTime = OS_Time();
+			timeDiff = OS_TimeDifference(lastTime, currTime);
 		} while (timeDiff < currDuration);
 	}
 	
@@ -89,7 +90,7 @@ void PlayGoodSound(void)
 {
 	static int num_notes = 5;
 	static uint32_t pitches[] = {NOTE_C5, NOTE_NONE, NOTE_C5, NOTE_NONE, NOTE_G5};
-	static uint32_t durations[] = {100, 50, 100, 50, 150};
+	static uint32_t durations[] = {50, 50, 50, 50, 100, 50};
 	
 	OS_Wait(&buzzerFree);
 	Sound_Play_Notes(num_notes, pitches, durations);
@@ -101,7 +102,7 @@ void PlayBadSound(void)
 {
 	static int num_notes = 5;
 	static uint32_t pitches[] = {NOTE_C5, NOTE_NONE, NOTE_B4, NOTE_NONE, NOTE_A4};
-	static uint32_t durations[] = {100, 50, 100, 50, 150};
+	static uint32_t durations[] = {50, 50, 50, 50, 100, 50};
 	
 	OS_Wait(&buzzerFree);
 	Sound_Play_Notes(num_notes, pitches, durations);
@@ -112,9 +113,7 @@ void PlayBadSound(void)
 void Sound_SW1Push(void)
 {
 	if (OS_MsTime() > 20) { // debounce
-		if (OS_AddThread(&PlayGoodSound, 128, 1)) {
-			OS_ClearMsTime();
-		}
+		OS_AddThread(&PlayGoodSound, 128, 1);
 		OS_ClearMsTime(); // at least 20ms between touches
 	}
 }
@@ -122,9 +121,7 @@ void Sound_SW1Push(void)
 void Sound_SW2Push(void)
 {
 	if (OS_MsTime() > 20) { // debounce
-		if (OS_AddThread(&PlayBadSound, 128, 1)) {
-			OS_ClearMsTime();
-		}
+		OS_AddThread(&PlayBadSound, 128, 1);
 		OS_ClearMsTime(); // at least 20ms between touches
 	}
 }
@@ -145,7 +142,7 @@ int main(void)
 	
 	OS_AddThread(&PlayGoodSound, 128, 2); // main thread
 	OS_AddThread(&PlayBadSound, 128, 2); // main thread
-	//OS_AddThread(&Dummy, 128, 3); // dummy thread
+	//OS_AddThread(&Dummy, 128, 3); // dummy foreground thread
 	//OS_AddSW1Task(&Sound_SW1Push, 2); // button listener
 	//OS_AddSW2Task(&Sound_SW2Push, 2); // button listener
 	OS_Launch(TIME_2MS); // doesn't return

@@ -564,16 +564,6 @@
               <FilePath>.\PLL.h</FilePath>
             </File>
             <File>
-              <FileName>PORTE.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>.\PORTE.c</FilePath>
-            </File>
-            <File>
-              <FileName>PORTE.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>.\PORTE.h</FilePath>
-            </File>
-            <File>
               <FileName>rand.c</FileName>
               <FileType>1</FileType>
               <FilePath>.\rand.c</FilePath>
@@ -637,6 +627,16 @@
               <FileName>vector.h</FileName>
               <FileType>5</FileType>
               <FilePath>.\vector.h</FilePath>
+            </File>
+            <File>
+              <FileName>Cube_FIFO.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Cube_FIFO.c</FilePath>
+            </File>
+            <File>
+              <FileName>Cube_FIFO.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\Cube_FIFO.h</FilePath>
             </File>
           </Files>
         </Group>

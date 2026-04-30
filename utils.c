@@ -3,6 +3,7 @@
 
 #include "utils.h"
 #include <stdbool.h>
+#include <stddef.h>
 
 /**
  * Clip a to the range [min, max]
@@ -52,4 +53,14 @@ float utils_cubic_gain_(float x, float a, float b, float deadband)
 bool utils_inclusive_range(int a, int min, int max)
 {
 	return (a >= min) && (a <= max);
+}
+
+bool utils_arr_equal(int *a, int *b, size_t len)
+{
+	for (int i = 0; i < len; i++) {
+		if (a[i] != b[i]) {
+			return false;
+		}
+	}
+	return true;
 }

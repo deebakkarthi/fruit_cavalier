@@ -71,6 +71,15 @@ int JsFifo_Get(jsDataType *datapt)
 	}
 	return (JSFIFOSUCCESS);
 }
+// check element from front of pointer FIFO
+// return RXFIFOSUCCESS if successful
+int JsFifo_Front(jsDataType *datapt)
+{
+	OS_Wait(&JsFifoAvailable);
+	*datapt = *(JsGetPt);
+	OS_Signal(&JsFifoAvailable); // Did not consume
+	return (JSFIFOSUCCESS);
+}
 // number of elements in pointer FIFO
 // 0 to RXFIFOSIZE-1
 uint32_t JsFifo_Size(void)

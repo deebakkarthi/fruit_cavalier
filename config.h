@@ -13,7 +13,7 @@
 /*
  * Which main method to use
  */
-#define WHICH_MAIN soundMain
+#define WHICH_MAIN gameMain
 
 /*
  * Whether to print out debug information

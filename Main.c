@@ -30,7 +30,7 @@
 #define PANELCOLOR LCD_RED
 #define CROSSSIZE 5
 #define PERIOD 4000000 // DAS 20Hz sampling period in system time units
-#define MAX_CUBES 5
+#define NUM_CUBES 5
 
 extern Sema4Type LCDFree;
 // The original ADC value of x,y if the joystick is not touched, used as reference
@@ -53,29 +53,39 @@ uint16_t lifetime = 9;
 int dir;
 bool hit = false;
 
+// Semaphore to check if a grid spot is occupied
+Sema4Type gridFree[GRID_ROWS][GRID_COLS];
+// Semaphore to control access to actual positions
+// Both render can read the positions and can get interrupted by cube_update
+// which can cause irregularities
+Sema4Type position[NUM_CUBES];
+uint8_t cube_row[NUM_CUBES];
+uint8_t cube_col[NUM_CUBES];
+uint8_t prev_cube_row[NUM_CUBES];
+uint8_t prev_cube_col[NUM_CUBES];
+uint8_t lifetimes[NUM_CUBES];
+int directions[NUM_CUBES];
+bool cube_hit_status[NUM_CUBES];
+
 void game_init(void);
 void fthread_game_over(void);
 
-bool cube_hit(uint8_t x, uint8_t y)
+bool cube_hit(uint8_t crosshair_x, uint8_t crosshair_y, size_t index)
 {
 	uint8_t cube_x, cube_y;
-	cube_x = cube_col_to_x(curr_pos[1]);
-	cube_y = cube_row_to_y(curr_pos[0]);
+	cube_x = cube_col_to_x(cube_col[index]);
+	cube_y = cube_row_to_y(cube_row[index]);
 
-	return (utils_inclusive_range(x, cube_x, cube_x + 20) &&
-		(utils_inclusive_range(y + CROSSHAIR_ARM_LEN, cube_y,
+	return (utils_inclusive_range(crosshair_x, cube_x, cube_x + 20) &&
+		(utils_inclusive_range(crosshair_y + CROSSHAIR_ARM_LEN, cube_y,
 				       cube_y + 20) ||
-		 utils_inclusive_range(y - CROSSHAIR_ARM_LEN, cube_y,
+		 utils_inclusive_range(crosshair_y - CROSSHAIR_ARM_LEN, cube_y,
 				       cube_y + 20))) ||
-	       (utils_inclusive_range(y, cube_y, cube_y + 20) &&
-		(utils_inclusive_range(x + CROSSHAIR_ARM_LEN, cube_x,
+	       (utils_inclusive_range(crosshair_y, cube_y, cube_y + 20) &&
+		(utils_inclusive_range(crosshair_x + CROSSHAIR_ARM_LEN, cube_x,
 				       cube_x + 20) ||
-		 utils_inclusive_range(x - CROSSHAIR_ARM_LEN, cube_x,
+		 utils_inclusive_range(crosshair_x - CROSSHAIR_ARM_LEN, cube_x,
 				       cube_x + 20)));
-
-	// return (utils_inclusive_range(prevx + CROSSHAIR_ARM_LEN, cube_x,
-	// 			      cube_x + 20) &&
-	// 	utils_inclusive_range(prevy, cube_y, cube_y + 20));
 }
 
 /**
@@ -83,7 +93,6 @@ bool cube_hit(uint8_t x, uint8_t y)
  */
 void pthread_crosshair_update(void)
 {
-	// TODO don't read when game paused
 	uint16_t raw_x, raw_y;
 	float raw_dx, raw_dy;
 	uint8_t select;
@@ -115,72 +124,72 @@ void pthread_crosshair_update(void)
 /**
  * Foreground thread to render the crosshair to the LCD
  */
-void fthread_render(void)
+void fthread_crosshair_render(void)
 {
 	jsDataType data;
-	char buffer[17];
 
 	//Wait for gave_over to be killed.
 	OS_Wait(&game_over_done);
-
 	OS_bWait(&LCDFree);
 	BSP_LCD_FillScreen(BGCOLOR);
-	gutter_fill_screen(PANELCOLOR);
 	OS_bSignal(&LCDFree);
 	while (running) {
-		// Pause if in the help menu
 		JsFifo_Get(&data);
 		OS_bWait(&LCDFree);
-		OS_bWait(&pos_free);
-		// Clear the last position regardless
-		if (cube_hit(data.x, data.y)) {
-			score++;
-			cube_render(prev_pos[0], prev_pos[1], BGCOLOR);
-			cube_render(curr_pos[0], curr_pos[1], BGCOLOR);
-			Random_Position(curr_pos);
-			lifetime = 9;
-		} else if (lifetime == 0) {
-			hearts--;
-			if (hearts == 0) {
-				running = false;
-				OS_AddThread(&fthread_game_over, 128, 4);
-				OS_Suspend();
-			}
-			cube_render(prev_pos[0], prev_pos[1], BGCOLOR);
-			cube_render(curr_pos[0], curr_pos[1], BGCOLOR);
-			Random_Position(curr_pos);
-			lifetime = 9;
-		}
-		// Only re-render on change
-		if (curr_pos[0] != prev_pos[0] || curr_pos[1] != prev_pos[1]) {
-			cube_render(prev_pos[0], prev_pos[1], BGCOLOR);
-		}
-		cube_render(curr_pos[0], curr_pos[1], LCD_ORANGE);
-		cube_print_lifetime(curr_pos[0], curr_pos[1], lifetime,
-				    LCD_WHITE, LCD_ORANGE);
-		OS_bSignal(&pos_free);
 		// Don't clear and draw in the same place. It leaves a weird
 		// artifact
 		if (prevx != data.x || prevy != data.y) {
 			// If position changed clear the prev pos
-			BSP_LCD_DrawCrosshair(
-				prevx, prevy,
-				LCD_BLACK); // Draw a black crosshair
+			BSP_LCD_DrawCrosshair(prevx, prevy, LCD_BLACK);
 		}
-		// Always draw the red crosshair
+		// Always render the red crosshair
+		// If we don't move the crosshair and a cube moves over on us
+		// the grid is rendered black. The cube is gone but so will our
+		// crosshair. Hence ALWAYS render the crosshair. If you don't
+		// move, re-rendering the red on red doesn't leave an artifact
 		BSP_LCD_DrawCrosshair(data.x, data.y, LCD_RED);
 		// Store the current values as prev for next iteration
 		prevx = data.x;
 		prevy = data.y;
 
-		snprintf(buffer, sizeof(buffer), "Score:%3d HP:%3d", score,
-			 hearts);
-		gutter_print_string_centered(buffer, LCD_WHITE, PANELCOLOR);
 		OS_bSignal(&LCDFree);
 	}
 	// signal that you are done
 	OS_bSignal(&render_done);
 	OS_Kill(); // done
+}
+
+void fthread_gutter_render(void)
+{
+	char buffer[17];
+	OS_bWait(&LCDFree);
+	gutter_fill_screen(PANELCOLOR);
+	OS_bSignal(&LCDFree);
+	while (running) {
+		OS_bWait(&LCDFree);
+		snprintf(buffer, sizeof(buffer), "Score:%3d HP:%3d", score,
+			 hearts);
+		gutter_print_string_centered(buffer, LCD_WHITE, PANELCOLOR);
+		OS_bSignal(&LCDFree);
+		OS_Suspend();
+	}
+	OS_Kill();
+}
+
+void fthread_cube_render(void)
+{
+	while (running) {
+		OS_bWait(&LCDFree);
+		if (cube_row[0] != prev_cube_row[0] ||
+		    cube_row[1] != prev_cube_row[1]) {
+			cube_render(prev_cube_row[0], prev_cube_col[0],
+				    LCD_BLACK);
+		}
+		cube_render(cube_row[0], cube_col[0], LCD_LIGHTGREEN);
+		OS_bSignal(&LCDFree);
+		OS_Suspend();
+	}
+	OS_Kill();
 }
 
 void fthread_game_over(void)
@@ -204,36 +213,68 @@ void fthread_game_over(void)
 	OS_Kill();
 }
 
-void pthread_cube_update(void)
+void cube_update(size_t index)
 {
-	// If someone else is accessing don't update the position
-	if (!pos_free.Value) {
+	uint8_t destination_row, destination_col;
+
+	// Cannot call OS_Wait. Just forfeit the update if rendering
+	if (!position[index].Value) {
 		return;
 	}
-	prev_pos[0] = curr_pos[0];
-	prev_pos[1] = curr_pos[1];
-	lifetime--;
-	switch (dir) {
+	prev_cube_row[index] = cube_row[index];
+	prev_cube_col[index] = cube_col[index];
+	lifetimes[index]--;
+	destination_col = cube_col[index];
+	destination_row = cube_row[index];
+
+	switch (directions[index]) {
 	case UP: {
-		curr_pos[0] = utils_clip(curr_pos[0] + 1, 0, GRID_ROWS - 1);
+		destination_row =
+			utils_clip(cube_row[index] + 1, 0, GRID_ROWS - 1);
 		break;
 	}
 	case DOWN: {
-		curr_pos[0] = utils_clip(curr_pos[0] - 1, 0, GRID_ROWS - 1);
+		destination_row =
+			utils_clip(cube_row[index] - 1, 0, GRID_ROWS - 1);
 		break;
 	}
 	case RIGHT: {
-		curr_pos[1] = utils_clip(curr_pos[1] + 1, 0, GRID_COLS - 1);
+		destination_col =
+			utils_clip(cube_col[index] + 1, 0, GRID_COLS - 1);
 		break;
 	}
 	case LEFT: {
-		curr_pos[1] = utils_clip(curr_pos[1] - 1, 0, GRID_COLS - 1);
+		destination_col =
+			utils_clip(cube_col[index] - 1, 0, GRID_COLS - 1);
 		break;
 	}
 	}
-	// We are stuck, change direction
-	if (curr_pos[0] == prev_pos[0] && curr_pos[1] == prev_pos[1]) {
-		dir = Random_Direction();
+	// DONT RELEASE THE LOCK YET
+	if (cube_col[index] == destination_col &&
+	    cube_row[index] == destination_row) {
+		directions[index] = Random_Direction();
+	} else {
+		if (gridFree[destination_row][destination_col].Value == 1) {
+			// Free up the old spot
+			OS_bSignal(&gridFree[cube_row[index]][cube_col[index]]);
+			cube_col[index] = destination_col;
+			cube_row[index] = destination_row;
+			// Acquire the new one
+			// OS_bWait(&gridFree[destination_row]
+			// 		  [destination_col]);
+			// TODO: Fix this jankiness later
+			gridFree[destination_row][destination_col].Value = 0;
+		} else {
+			// If acquired already, change direction
+			directions[index] = Random_Direction();
+		}
+	}
+}
+
+void pthread_cube_update(void)
+{
+	for (int i = 0; i < NUM_CUBES; i++) {
+		cube_update(i);
 	}
 }
 
@@ -282,6 +323,14 @@ void game_init(void)
 	OS_InitSemaphore(&pos_free, 1);
 	OS_InitSemaphore(&game_over_done, 1);
 	OS_InitSemaphore(&render_done, 0);
+	for (int i = 0; i < GRID_ROWS; i++) {
+		for (int j = 0; j < GRID_COLS; j++) {
+			OS_InitSemaphore(&gridFree[i][j], 1);
+		}
+	}
+	for (int i = 0; i < NUM_CUBES; i++) {
+		OS_InitSemaphore(&position[i], 1);
+	}
 
 	score = 0;
 	lifetime = 9;
@@ -292,7 +341,9 @@ void game_init(void)
 	Random_Position(curr_pos);
 	dir = Random_Direction();
 
-	OS_AddThread(&fthread_render, 128, 4);
+	OS_AddThread(&fthread_crosshair_render, 128, 4);
+	OS_AddThread(&fthread_gutter_render, 128, 4);
+	OS_AddThread(&fthread_cube_render, 128, 4);
 }
 
 //******************* Main Function**********

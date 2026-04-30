@@ -73,7 +73,7 @@ int JsFifo_Get(jsDataType *datapt)
 }
 // check element from front of pointer FIFO
 // return RXFIFOSUCCESS if successful
-int JsFifo_Peek(jsDataType *datapt)
+int JsFifo_Front(jsDataType *datapt)
 {
 	OS_Wait(&JsFifoAvailable);
 	*datapt = *(JsGetPt);

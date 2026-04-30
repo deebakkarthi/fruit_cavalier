@@ -28,6 +28,7 @@
 #ifndef __CUBE_FIFO_H__
 #define __CUBE_FIFO_H__
 
+#include <stdbool.h>
 #include <stdint.h>
 
 // Two-pointer implementation of the receive FIFO
@@ -37,7 +38,7 @@
 #define CUBEFIFOFAIL 0
 
 typedef struct {
-	uint16_t x, y;
+	uint16_t row, col;
 } cubeDataType;
 
 // initialize pointer FIFO
@@ -48,8 +49,11 @@ int CubeFifo_Put(cubeDataType data);
 // remove element from front of pointer FIFO
 // return RXFIFOSUCCESS if successful
 int CubeFifo_Get(cubeDataType *datapt);
+int CubeFifo_Front(cubeDataType *datapt);
+int CubeFifo_Back(cubeDataType *datapt);
 // number of elements in pointer FIFO
 // 0 to RXFIFOSIZE-1
 uint32_t CubeFifo_Size(void);
+bool CubeFifo_Equals(const cubeDataType *a, const cubeDataType *b);
 
 #endif //  __FIFO_H__

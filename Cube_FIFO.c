@@ -21,6 +21,7 @@
  http://users.ece.utexas.edu/~valvano/
  */
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "Cube_FIFO.h"
@@ -72,6 +73,24 @@ int CubeFifo_Get(cubeDataType *datapt)
 	}
 	return (CUBEFIFOSUCCESS);
 }
+// check element from front of pointer FIFO
+// return RXFIFOSUCCESS if successful
+int CubeFifo_Front(cubeDataType *datapt)
+{
+	OS_Wait(&CubeFifoAvailable);
+	*datapt = *(CubeGetPt);
+	OS_Signal(&CubeFifoAvailable); // Did not consume
+	return (CUBEFIFOSUCCESS);
+}
+// check element from back of pointer FIFO
+// return RXFIFOSUCCESS if successful
+int CubeFifo_Back(cubeDataType *datapt)
+{
+	OS_Wait(&CubeFifoAvailable);
+	*datapt = *(CubePutPt);
+	OS_Signal(&CubeFifoAvailable); // Did not consume
+	return (CUBEFIFOSUCCESS);
+}
 // number of elements in pointer FIFO
 // 0 to RXFIFOSIZE-1
 uint32_t CubeFifo_Size(void)
@@ -82,4 +101,9 @@ uint32_t CubeFifo_Size(void)
 			sizeof(cubeDataType));
 	}
 	return ((uint32_t)(CubePutPt - CubeGetPt) / sizeof(cubeDataType));
+}
+
+bool CubeFifo_Equals(const cubeDataType *a, const cubeDataType *b)
+{
+	return (a->col == b->col && a->row == b->row);
 }

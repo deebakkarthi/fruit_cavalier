@@ -628,6 +628,16 @@
               <FileType>5</FileType>
               <FilePath>.\vector.h</FilePath>
             </File>
+            <File>
+              <FileName>Cube_FIFO.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Cube_FIFO.c</FilePath>
+            </File>
+            <File>
+              <FileName>Cube_FIFO.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\Cube_FIFO.h</FilePath>
+            </File>
           </Files>
         </Group>
       </Groups>

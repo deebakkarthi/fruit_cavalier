@@ -29,7 +29,6 @@
 #include "os.h"
 #include "PLL.h"
 #include "tm4c123gh6pm.h"
-#include "UART.h"
 
 // Periodic task function pointers
 void (*PeriodicTask1)(void);
@@ -362,8 +361,6 @@ void OS_Kill(void)
 			break; // find the previous used tcb
 	}
 	ThreadNum--;
-	UART_OutUDec(ThreadNum);
-	UART_OutCRLF();
 	tcbs[i].next = tcbs[thread].next;
 	OS_Suspend(); // switch the thread
 }

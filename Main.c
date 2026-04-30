@@ -8,6 +8,7 @@
 // Modified by Mustafa Hotaki 7/29/18, mkh3cf@virginia.edu
 // Created Team Epsilon 4/20/2026
 
+#include "Cube_FIFO.h"
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -44,7 +45,8 @@ bool running = true;
 uint16_t score = 0;
 uint16_t hearts = 5;
 Sema4Type game_over_done;
-Sema4Type render_done;
+Sema4Type crosshair_render_done;
+Sema4Type gutter_render_done;
 
 Sema4Type pos_free;
 int32_t curr_pos[2];
@@ -155,13 +157,16 @@ void fthread_crosshair_render(void)
 		OS_bSignal(&LCDFree);
 	}
 	// signal that you are done
-	OS_bSignal(&render_done);
+	OS_bSignal(&crosshair_render_done);
 	OS_Kill(); // done
 }
 
 void fthread_gutter_render(void)
 {
 	char buffer[17];
+
+	OS_Wait(&game_over_done);
+
 	OS_bWait(&LCDFree);
 	gutter_fill_screen(PANELCOLOR);
 	OS_bSignal(&LCDFree);
@@ -173,19 +178,24 @@ void fthread_gutter_render(void)
 		OS_bSignal(&LCDFree);
 		OS_Suspend();
 	}
+	OS_bSignal(&gutter_render_done);
 	OS_Kill();
 }
 
 void fthread_cube_render(void)
 {
+	cubeDataType currUpdate;
 	while (running) {
 		OS_bWait(&LCDFree);
-		if (cube_row[0] != prev_cube_row[0] ||
-		    cube_row[1] != prev_cube_row[1]) {
+		CubeFifo_Get(&currUpdate);
+		if (currUpdate.row != prev_cube_row[0] ||
+		    currUpdate.col != prev_cube_row[1]) {
 			cube_render(prev_cube_row[0], prev_cube_col[0],
 				    LCD_BLACK);
 		}
-		cube_render(cube_row[0], cube_col[0], LCD_LIGHTGREEN);
+		cube_render(currUpdate.row, currUpdate.col, LCD_LIGHTGREEN);
+		prev_cube_row[0] = currUpdate.row;
+		prev_cube_col[0] = currUpdate.col;
 		OS_bSignal(&LCDFree);
 		OS_Suspend();
 	}
@@ -196,7 +206,8 @@ void fthread_game_over(void)
 {
 	char buffer[19];
 	// Wait for render to be killed.
-	OS_bWait(&render_done);
+	OS_bWait(&crosshair_render_done);
+	OS_bWait(&gutter_render_done);
 
 	OS_bWait(&LCDFree);
 	BSP_LCD_FillScreen(BGCOLOR);
@@ -209,63 +220,55 @@ void fthread_game_over(void)
 	}
 
 	// Signal that you are done so that render can start
-	OS_bSignal(&game_over_done);
+	OS_Signal(&game_over_done);
+	OS_Signal(&game_over_done);
 	OS_Kill();
 }
 
 void cube_update(size_t index)
 {
-	uint8_t destination_row, destination_col;
+	cubeDataType lastUpdate;
+	cubeDataType currUpdate;
 
-	// Cannot call OS_Wait. Just forfeit the update if rendering
-	if (!position[index].Value) {
-		return;
-	}
-	prev_cube_row[index] = cube_row[index];
-	prev_cube_col[index] = cube_col[index];
 	lifetimes[index]--;
-	destination_col = cube_col[index];
-	destination_row = cube_row[index];
+	CubeFifo_Back(&lastUpdate);
 
 	switch (directions[index]) {
 	case UP: {
-		destination_row =
-			utils_clip(cube_row[index] + 1, 0, GRID_ROWS - 1);
+		currUpdate.row =
+			utils_clip(lastUpdate.row + 1, 0, GRID_ROWS - 1);
 		break;
 	}
 	case DOWN: {
-		destination_row =
-			utils_clip(cube_row[index] - 1, 0, GRID_ROWS - 1);
+		currUpdate.row =
+			utils_clip(lastUpdate.row - 1, 0, GRID_ROWS - 1);
 		break;
 	}
 	case RIGHT: {
-		destination_col =
-			utils_clip(cube_col[index] + 1, 0, GRID_COLS - 1);
+		currUpdate.col =
+			utils_clip(lastUpdate.col + 1, 0, GRID_COLS - 1);
 		break;
 	}
 	case LEFT: {
-		destination_col =
-			utils_clip(cube_col[index] - 1, 0, GRID_COLS - 1);
+		currUpdate.col =
+			utils_clip(lastUpdate.col - 1, 0, GRID_COLS - 1);
 		break;
 	}
 	}
-	// DONT RELEASE THE LOCK YET
-	if (cube_col[index] == destination_col &&
-	    cube_row[index] == destination_row) {
+	// If the coords didn't change, then change the direction
+	// Don't need to push into the FIFO too
+	if (CubeFifo_Equals(&lastUpdate, &currUpdate)) {
 		directions[index] = Random_Direction();
 	} else {
-		if (gridFree[destination_row][destination_col].Value == 1) {
+		if (gridFree[currUpdate.row][currUpdate.col].Value == 1) {
 			// Free up the old spot
-			OS_bSignal(&gridFree[cube_row[index]][cube_col[index]]);
-			cube_col[index] = destination_col;
-			cube_row[index] = destination_row;
+			OS_bSignal(&gridFree[lastUpdate.row][lastUpdate.col]);
+			CubeFifo_Put(currUpdate);
 			// Acquire the new one
-			// OS_bWait(&gridFree[destination_row]
-			// 		  [destination_col]);
 			// TODO: Fix this jankiness later
-			gridFree[destination_row][destination_col].Value = 0;
+			gridFree[currUpdate.row][currUpdate.col].Value = 0;
 		} else {
-			// If acquired already, change direction
+			// If acquired already, change direction and don't push
 			directions[index] = Random_Direction();
 		}
 	}
@@ -273,9 +276,10 @@ void cube_update(size_t index)
 
 void pthread_cube_update(void)
 {
-	for (int i = 0; i < NUM_CUBES; i++) {
-		cube_update(i);
-	}
+	cube_update(0);
+	// for (int i = 0; i < NUM_CUBES; i++) {
+	// 	cube_update(i);
+	// }
 }
 
 // Button 1 push handler (toggle help menu)
@@ -315,22 +319,16 @@ void game_init(void)
 {
 	Random_Init();
 	JsFifo_Init();
+	CubeFifo_Init();
 	// Reset joystick
 	BSP_Joystick_Input(&origin[0], &origin[1], &select);
 
 	// LCD is initially free
 	OS_InitSemaphore(&LCDFree, 1);
 	OS_InitSemaphore(&pos_free, 1);
-	OS_InitSemaphore(&game_over_done, 1);
-	OS_InitSemaphore(&render_done, 0);
-	for (int i = 0; i < GRID_ROWS; i++) {
-		for (int j = 0; j < GRID_COLS; j++) {
-			OS_InitSemaphore(&gridFree[i][j], 1);
-		}
-	}
-	for (int i = 0; i < NUM_CUBES; i++) {
-		OS_InitSemaphore(&position[i], 1);
-	}
+	OS_InitSemaphore(&game_over_done, 2);
+	OS_InitSemaphore(&crosshair_render_done, 0);
+	OS_InitSemaphore(&gutter_render_done, 0);
 
 	score = 0;
 	lifetime = 9;
@@ -338,12 +336,9 @@ void game_init(void)
 	x = GAME_WIDTH / 2 - 1;
 	y = GAME_HEIGHT / 2 - 1;
 
-	Random_Position(curr_pos);
-	dir = Random_Direction();
-
 	OS_AddThread(&fthread_crosshair_render, 128, 4);
 	OS_AddThread(&fthread_gutter_render, 128, 4);
-	OS_AddThread(&fthread_cube_render, 128, 4);
+	// OS_AddThread(&fthread_cube_render, 128, 4);
 }
 
 //******************* Main Function**********
@@ -360,7 +355,7 @@ int main(void)
 	OS_AddSW1Task(&SW1Push, 4);
 	OS_AddSW2Task(&SW2Push, 4);
 	OS_AddPeriodicThread(&pthread_crosshair_update, PERIOD, 3);
-	OS_AddPeriodicThread(&pthread_cube_update, TIME_1S, 3);
+	// OS_AddPeriodicThread(&pthread_cube_update, TIME_1S, 3);
 
 	game_init();
 	OS_Launch(TIME_2MS); // doesn't return, interrupts enabled in here

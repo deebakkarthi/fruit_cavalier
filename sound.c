@@ -17,22 +17,20 @@ Sema4Type buzzerFree;
 
 // Sound Effects
 
-static const int num_notes1 = 5;
 static const uint32_t pitches1[] = {NOTE_C5, NOTE_NONE, NOTE_C5, NOTE_NONE, NOTE_G5};
 static const uint32_t durations1[] = {50, 50, 50, 50, 100, 50};
 
-const soundEffect goodSoundEffect = {
-	.num_notes = num_notes1,
+static const soundEffect goodSoundEffect = {
+	.num_notes = 5,
 	.pitches = (uint32_t *)pitches1,
 	.durations = (uint32_t *)durations1,
 };
 
-static const int num_notes2 = 5;
 static const uint32_t pitches2[] = {NOTE_C5, NOTE_NONE, NOTE_B4, NOTE_NONE, NOTE_A4};
 static const uint32_t durations2[] = {50, 50, 50, 50, 100, 50};
 
-const soundEffect badSoundEffect = {
-	.num_notes = num_notes2,
+static const soundEffect badSoundEffect = {
+	.num_notes = 5,
 	.pitches = (uint32_t *)pitches2,
 	.durations = (uint32_t *)durations2,
 };
@@ -162,30 +160,31 @@ int note_index = 0;
 int curr_pitch = 10;
 int oscillation_period = 60;
 
+void fthread_play_good_sound(void)
+{
+	OS_bWait(&buzzerFree);
+	Sound_Play_Effect((soundEffect *)&goodSoundEffect);
+	OS_bSignal(&buzzerFree);
+	OS_Kill();
+}
+
+void fthread_play_bad_sound(void)
+{
+	OS_bWait(&buzzerFree);
+	Sound_Play_Effect((soundEffect *)&badSoundEffect);
+	OS_bSignal(&buzzerFree);
+	OS_Kill();
+}
+
 #if WHICH_MAIN == soundMain
 
 //static Sema4Type playSound1, playSound2;
 
-void PlayGoodSound(void)
-{
-	OS_bWait(&buzzerFree);
-	Sound_Play_Effect(&goodSoundEffect);
-	OS_bSignal(&buzzerFree);
-	OS_Kill();
-}
-
-void PlayBadSound(void)
-{
-	OS_bWait(&buzzerFree);
-	Sound_Play_Effect(&badSoundEffect);
-	OS_bSignal(&buzzerFree);
-	OS_Kill();
-}
 
 void Sound_SW1Push(void)
 {
 	if (OS_MsTime() > 20) { // debounce
-		OS_AddThread(&PlayGoodSound, 128, 1);
+		OS_AddThread(&fthread_play_good_sound, 128, 1);
 		// Signal should play sound
 		//OS_bSignal(&playSound1);
 		OS_ClearMsTime(); // at least 20ms between touches
@@ -195,7 +194,7 @@ void Sound_SW1Push(void)
 void Sound_SW2Push(void)
 {
 	if (OS_MsTime() > 20) { // debounce
-		OS_AddThread(&PlayBadSound, 128, 1);
+		OS_AddThread(&fthread_play_bad_sound, 128, 1);
 		//OS_bSignal(&playSound2);
 		OS_ClearMsTime(); // at least 20ms between touches
 	}
@@ -258,8 +257,8 @@ int main(void)
 	//OS_InitSemaphore(&playSound1, 0);
 	//OS_InitSemaphore(&playSound2, 0);
 	
-	//OS_AddThread(&PlayGoodSound, 128, 1); // main thread
-	//OS_AddThread(&PlayBadSound, 128, 1); // main thread
+	//OS_AddThread(&fthread_play_good_sound, 128, 1); // main thread
+	//OS_AddThread(&fthread_play_bad_sound, 128, 1); // main thread
 	OS_AddThread(&Dummy, 128, 3); // dummy foreground thread
 	
 	// Playing sound with buttons

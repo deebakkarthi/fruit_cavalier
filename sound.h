@@ -18,16 +18,6 @@ typedef struct {
 	uint32_t *durations;
 } soundEffect;
 
-/*
- * The score sound effect
- */
-extern const soundEffect goodSoundEffect;
-
-/*
- * The life lost/game over sound effect
- */
-extern const soundEffect badSoundEffect;
-
 // Sound Functions
 
 /*
@@ -58,4 +48,14 @@ void Sound_Play_Notes(int num, uint32_t *pitches, uint32_t *durations);
  */
 void Sound_Play_Effect(soundEffect *effect);
 
+/*
+ * Play a sound effect when the player gains score.
+ */
+void fthread_play_good_sound(void);
+
+/*
+ * Play a sound effect when the player loses life.
+ */
+void fthread_play_bad_sound(void);
+	
 #endif

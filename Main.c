@@ -194,7 +194,7 @@ void fthread_gutter_render(void)
 }
 
 uint16_t colors[NUM_CUBES] = { LCD_BLUE, LCD_GREEN, LCD_MAGENTA, LCD_ORANGE,
-			       LCD_WHITE };
+			       LCD_DARKBLUE };
 
 void fthread_cube_render_(size_t index)
 {
@@ -207,7 +207,7 @@ void fthread_cube_render_(size_t index)
 	// Only update on change
 
 	// If hit make it black
-	if (cube_hit_status[index]) {
+	if (cube_hit_status[index] || lifetimes[index] == 0) {
 		OS_bWait(&LCDFree);
 		cube_render(prev_cube_row[index], prev_cube_col[index],
 			    LCD_BLACK);
@@ -220,6 +220,8 @@ void fthread_cube_render_(size_t index)
 			directions[index] = Random_Direction();
 			OS_bWait(&LCDFree);
 			cube_render(row, col, colors[index]);
+			cube_print_lifetime(row, col, lifetimes[index],
+					    LCD_WHITE, colors[index]);
 			OS_bSignal(&LCDFree);
 			prev_cube_row[index] = currUpdate.row;
 			prev_cube_col[index] = currUpdate.col;
@@ -235,6 +237,10 @@ void fthread_cube_render_(size_t index)
 				cube_render(row, col, LCD_BLACK);
 				cube_render(currUpdate.row, currUpdate.col,
 					    colors[index]);
+				cube_print_lifetime(currUpdate.row,
+						    currUpdate.col,
+						    lifetimes[index], LCD_WHITE,
+						    colors[index]);
 				OS_bSignal(&gridFree[row][col]);
 				OS_bSignal(&LCDFree);
 
@@ -244,6 +250,8 @@ void fthread_cube_render_(size_t index)
 				EndCritical(sr);
 				OS_bWait(&LCDFree);
 				cube_render(row, col, colors[index]);
+				cube_print_lifetime(row, col, lifetimes[index],
+						    LCD_WHITE, colors[index]);
 				OS_bSignal(&LCDFree);
 				directions[index] = Random_Direction();
 			}
@@ -342,6 +350,12 @@ void pthread_cube_update_(size_t index)
 
 	uint8_t row = prev_cube_row[index];
 	uint8_t col = prev_cube_col[index];
+	if (!cube_hit_status[index]) {
+		lifetimes[index]--;
+		if (lifetimes[index] == 0) {
+			hearts--;
+		}
+	}
 
 	if (index % 2) {
 		update.row = utils_clip(row - 1, 0, GRID_ROWS - 1);
@@ -350,31 +364,19 @@ void pthread_cube_update_(size_t index)
 		update.row = utils_clip(row + 1, 0, GRID_ROWS - 1);
 		update.col = utils_clip(col + 1, 0, GRID_COLS - 1);
 	}
-	// switch (directions[index]) {
-	// case UP: {
-	// 	update.row = utils_clip(row - 1, 0, GRID_ROWS - 1);
-	// 	break;
-	// }
-	// case DOWN: {
-	// 	update.row = utils_clip(row + 1, 0, GRID_ROWS - 1);
-	// 	break;
-	// }
-	// case RIGHT: {
-	// 	update.col = utils_clip(col + 1, 0, GRID_COLS - 1);
-	// 	break;
-	// }
-	// case LEFT: {
-	// 	update.col = utils_clip(col - 1, 0, GRID_COLS - 1);
-	// 	break;
-	// }
-	// }
 	CubeFifo_Put(&cube_fifos[index], &update);
 }
 
 void pthread_cube_update(void)
 {
-	for (size_t i = 0; i < NUM_CUBES; i++) {
-		pthread_cube_update_(i);
+	if (running) {
+		for (size_t i = 0; i < NUM_CUBES; i++) {
+			pthread_cube_update_(i);
+		}
+		if (hearts == 0) {
+			running = false;
+			OS_AddThread(&fthread_game_over, 128, 4);
+		}
 	}
 }
 

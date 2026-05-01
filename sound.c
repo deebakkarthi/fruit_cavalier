@@ -55,13 +55,16 @@ void Sound_Init(void)
 	PWM1_ENABLE_R |= PWM_ENABLE_PWM6EN; // PWM master enable
 	SYSCTL_RCGCPWM_R |= 0x02; // activate PWM1
 	
+	Sound_Set_Enabled(0);
 	OS_InitSemaphore(&buzzerFree, 1);
 }
 
 void Sound_Set_Pitch(uint32_t pitch)
 {
-	if (pitch == 0) {
-		PWM1_3_CTL_R &= ~0x01; // Disable generator (Silence)
+	int mute = pitch == 0;
+	Sound_Set_Enabled(!mute);
+	if (mute)
+	{
 		return;
 	}
 
@@ -178,15 +181,10 @@ void fthread_play_bad_sound(void)
 
 #if WHICH_MAIN == soundMain
 
-//static Sema4Type playSound1, playSound2;
-
-
 void Sound_SW1Push(void)
 {
 	if (OS_MsTime() > 20) { // debounce
 		OS_AddThread(&fthread_play_good_sound, 128, 1);
-		// Signal should play sound
-		//OS_bSignal(&playSound1);
 		OS_ClearMsTime(); // at least 20ms between touches
 	}
 }
@@ -195,7 +193,6 @@ void Sound_SW2Push(void)
 {
 	if (OS_MsTime() > 20) { // debounce
 		OS_AddThread(&fthread_play_bad_sound, 128, 1);
-		//OS_bSignal(&playSound2);
 		OS_ClearMsTime(); // at least 20ms between touches
 	}
 }
@@ -253,10 +250,7 @@ int main(void)
 	Sound_Set_Pitch(melody[0]); // Load generator pitch
 	
 	OS_AddThread(&ThreadFunc, 128, 3); // add thread
-	
-	//OS_InitSemaphore(&playSound1, 0);
-	//OS_InitSemaphore(&playSound2, 0);
-	
+
 	//OS_AddThread(&fthread_play_good_sound, 128, 1); // main thread
 	//OS_AddThread(&fthread_play_bad_sound, 128, 1); // main thread
 	OS_AddThread(&Dummy, 128, 3); // dummy foreground thread

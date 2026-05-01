@@ -21,6 +21,7 @@
 #include "LCD.h"
 #include "os.h"
 #include "rand.h"
+#include "sound.h"
 #include "UART.h"
 #include "utils.h"
 #include "dbk_types.h"
@@ -34,6 +35,8 @@
 #define NUM_CUBES 5
 
 extern Sema4Type LCDFree;
+extern Sema4Type buzzerFree;
+
 // The original ADC value of x,y if the joystick is not touched, used as reference
 uint16_t origin[2];
 int16_t x = GAME_WIDTH / 2 - 1; // horizontal position of the crosshair
@@ -240,6 +243,7 @@ void cube_update(size_t index)
 	hearts = lastUpdate.col;
 	lastUpdate.row = (lastUpdate.row + 1) % GRID_ROWS;
 	lastUpdate.col = (lastUpdate.col + 1) % GRID_COLS;
+	
 	CubeFifo_Put(&lastUpdate);
 	// currUpdate.col = (lastUpdate->col + 1) % GRID_COLS;
 	// currUpdate.row = (lastUpdate->row + 1) % GRID_ROWS;
@@ -277,6 +281,14 @@ void pthread_cube_update(void)
 	lastUpdate.row = score;
 	lastUpdate.col = hearts;
 	CubeFifo_Put(&lastUpdate);
+	
+	if (score == 0)
+	{
+		OS_AddThread(&fthread_play_bad_sound, 128, 1);
+	} else
+	{
+		OS_AddThread(&fthread_play_good_sound, 128, 1);
+	}
 }
 
 // Button 1 push handler (toggle help menu)
@@ -349,6 +361,7 @@ void game_init(void)
 int main(void)
 {
 	OS_Init(); // initialize, disable interrupts
+	Sound_Init();
 	UART_Init();
 	BSP_LCD_OutputInit();
 	BSP_Joystick_Init();

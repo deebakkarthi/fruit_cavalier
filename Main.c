@@ -364,6 +364,7 @@ void pthread_cube_update_(size_t index)
 		lifetimes[index]--;
 		if (lifetimes[index] == 0) {
 			hearts--;
+			OS_AddThread(&fthread_play_bad_sound, 128, 4);
 		}
 	}
 
@@ -503,7 +504,7 @@ int main(void)
 
 	// Add background threads
 	// 2 kHz real time sampling of PD3
-	OS_AddSW1Task(&SW1Push, 4);
+	//OS_AddSW1Task(&SW1Push, 4);
 	OS_AddSW2Task(&SW2Push, 4);
 	OS_AddPeriodicThread(&pthread_crosshair_update, PERIOD, 3);
 	OS_AddPeriodicThread(&pthread_cube_update, TIME_1S, 3);

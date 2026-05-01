@@ -18,29 +18,41 @@ Sema4Type buzzerFree;
 
 // Sound Effects
 
-static const uint32_t pitches1[] = {NOTE_C5, NOTE_NONE, NOTE_C5, NOTE_NONE, NOTE_G5};
-static const uint32_t durations1[] = {50, 50, 50, 50, 100};
+static const uint32_t pitches1[] = {
+	NOTE_NONE, NOTE_C5, NOTE_NONE, NOTE_C5, NOTE_NONE, NOTE_G5, NOTE_NONE
+};
+static const uint32_t durations1[] = {
+	150, 50, 50, 50, 50, 100, 150
+};
 
 static const soundEffect goodSoundEffect = {
-	.num_notes = 5,
+	.num_notes = 7,
 	.pitches = (uint32_t *)pitches1,
 	.durations = (uint32_t *)durations1,
 };
 
-static const uint32_t pitches2[] = {NOTE_C5, NOTE_NONE, NOTE_B4, NOTE_NONE, NOTE_A4};
-static const uint32_t durations2[] = {50, 50, 50, 50, 100};
+static const uint32_t pitches2[] = {
+	NOTE_NONE, NOTE_C5, NOTE_NONE, NOTE_C5, NOTE_NONE, NOTE_G5, NOTE_NONE
+};
+static const uint32_t durations2[] = {
+	150, 50, 50, 50, 50, 100, 150
+};
 
 static const soundEffect badSoundEffect = {
-	.num_notes = 5,
+	.num_notes = 7,
 	.pitches = (uint32_t *)pitches2,
 	.durations = (uint32_t *)durations2,
 };
 
-static const uint32_t pitches3[] = {NOTE_FS5, NOTE_NONE, NOTE_C5, NOTE_NONE, NOTE_A4};
-static const uint32_t durations3[] = {150, 50, 150, 50, 200};
+static const uint32_t pitches3[] = {
+	NOTE_NONE, NOTE_FS5, NOTE_NONE, NOTE_C5, NOTE_NONE, NOTE_A4, NOTE_NONE
+};
+static const uint32_t durations3[] = {
+	150, 150, 50, 150, 50, 200, 150
+};
 
 static const soundEffect loseSoundEffect = {
-	.num_notes = 5,
+	.num_notes = 7,
 	.pitches = (uint32_t *)pitches3,
 	.durations = (uint32_t *)durations3,
 };
@@ -138,6 +150,7 @@ void Sound_Play_Effect(soundEffect *effect) {
 }
 
 int melody[] = {
+	NOTE_NONE,
   NOTE_GS4, NOTE_G4, NOTE_GS4, NOTE_B3, NOTE_GS4, NOTE_GS4, NOTE_FS4, NOTE_E4, NOTE_FS4, NOTE_DS4, 
   NOTE_A4, NOTE_GS4, NOTE_A4, NOTE_FS4, NOTE_A4, NOTE_A4, NOTE_GS4, NOTE_FS4, NOTE_GS4, NOTE_E4, NOTE_B3, 
   NOTE_GS4, NOTE_G4, NOTE_GS4, NOTE_E4, NOTE_GS4, NOTE_GS4, NOTE_FS4, NOTE_E4, NOTE_FS4, NOTE_DS4, 
@@ -153,6 +166,7 @@ int melody[] = {
 };
 
 int noteDurations[] = {
+	500,
   500, 250, 500, 500, 250, 250, 250, 250, 500, 750, 
   500, 250, 500, 500, 250, 250, 250, 250, 
   500, 500, 250, 500, 250, 500, 500, 250, 250, 250, 250, 500, 750, 
@@ -167,10 +181,8 @@ int noteDurations[] = {
   125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 1000
 };
 
-int playSound = 1;
 float duration = 0;
 int note_index = 0;
-int curr_pitch = 10;
 int oscillaiton_period = 60;
 
 void fthread_play_good_sound(void)
@@ -256,9 +268,11 @@ void fthread_play_background_song(void)
 					OS_Suspend();
 			}
 
-			note_index = (note_index + 1) % 145; // Move to next note after duration expires
+			note_index = (note_index + 1) % 146; // Move to next note after duration expires
 			Sound_Set_Enabled(0); // Turn off sound after melody finishes
 	} while(running);
+	
+	note_index = 0;
 	OS_Kill();
 }
 

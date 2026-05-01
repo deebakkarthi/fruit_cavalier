@@ -39,7 +39,7 @@ void (*ButtonOneTask)(void);
 void (*ButtonTwoTask)(void);
 
 #define NUMTHREADS 20 // Maximum number of threads
-#define STACKSIZE 100 // Number of 32-bit words in stack
+#define STACKSIZE 128 // Number of 32-bit words in stack
 
 // Macros
 //#define blockSema // Blocking sempahores

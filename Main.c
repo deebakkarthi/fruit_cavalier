@@ -143,26 +143,25 @@ void fthread_crosshair_render(void)
 			// If position changed clear the prev pos
 			BSP_LCD_DrawCrosshair(prevx, prevy, LCD_BLACK);
 		}
-		for (size_t i = 0; i < NUM_CUBES; i++) {
-			if (!cube_hit_status[i]) {
-				if (cube_hit(data.x, data.y, i)) {
-					score++;
-					cube_hit_status[i] |= true;
-					cube_render(prev_cube_row[i],
-						    prev_cube_col[i],
-						    LCD_BLACK);
-					OS_AddThread(&fthread_play_good_sound,
-						     128, 3);
-					// OS_Suspend();
-				}
-			}
-		}
 		// Always render the red crosshair
 		// If we don't move the crosshair and a cube moves over on us
 		// the grid is rendered black. The cube is gone but so will our
 		// crosshair. Hence ALWAYS render the crosshair. If you don't
 		// move, re-rendering the red on red doesn't leave an artifact
 		BSP_LCD_DrawCrosshair(data.x, data.y, LCD_RED);
+		for (size_t i = 0; i < NUM_CUBES; i++) {
+			if (!cube_hit_status[i]) {
+				if (cube_hit(data.x, data.y, i)) {
+					score++;
+					cube_hit_status[i] |= true;
+					cube_render(prev_cube_row[i],
+						    prev_cube_col[i], LCD_RED);
+					OS_AddThread(&fthread_play_good_sound,
+						     128, 3);
+					// OS_Suspend();
+				}
+			}
+		}
 		// Store the current values as prev for next iteration
 		prevx = data.x;
 		prevy = data.y;
@@ -220,9 +219,10 @@ void fthread_cube_render_(size_t index)
 		if (currUpdate.row == row && currUpdate.col == col) {
 			directions[index] = Random_Direction();
 			OS_bWait(&LCDFree);
-			cube_render(currUpdate.row, currUpdate.col,
-				    colors[index]);
+			cube_render(row, col, colors[index]);
 			OS_bSignal(&LCDFree);
+			prev_cube_row[index] = currUpdate.row;
+			prev_cube_col[index] = currUpdate.col;
 		} else {
 			long sr = StartCritical();
 			if (gridFree[currUpdate.row][currUpdate.col].Value ==
@@ -232,9 +232,9 @@ void fthread_cube_render_(size_t index)
 				EndCritical(sr);
 
 				OS_bWait(&LCDFree);
+				cube_render(row, col, LCD_BLACK);
 				cube_render(currUpdate.row, currUpdate.col,
 					    colors[index]);
-				cube_render(row, col, LCD_BLACK);
 				OS_bSignal(&gridFree[row][col]);
 				OS_bSignal(&LCDFree);
 
@@ -242,6 +242,9 @@ void fthread_cube_render_(size_t index)
 				prev_cube_col[index] = currUpdate.col;
 			} else {
 				EndCritical(sr);
+				OS_bWait(&LCDFree);
+				cube_render(row, col, colors[index]);
+				OS_bSignal(&LCDFree);
 				directions[index] = Random_Direction();
 			}
 		}
@@ -340,27 +343,28 @@ void pthread_cube_update_(size_t index)
 	uint8_t row = prev_cube_row[index];
 	uint8_t col = prev_cube_col[index];
 
-	update.row = utils_clip(row + 1, 0, GRID_ROWS - 1);
-	update.col = col;
+	if (index % 2) {
+		update.row = utils_clip(row - 1, 0, GRID_ROWS - 1);
+		update.col = utils_clip(col - 1, 0, GRID_COLS - 1);
+	} else {
+		update.row = utils_clip(row + 1, 0, GRID_ROWS - 1);
+		update.col = utils_clip(col + 1, 0, GRID_COLS - 1);
+	}
 	// switch (directions[index]) {
 	// case UP: {
-	// 	update.row =
-	// 		utils_clip(prev_cube_row[index] - 1, 0, GRID_ROWS - 1);
+	// 	update.row = utils_clip(row - 1, 0, GRID_ROWS - 1);
 	// 	break;
 	// }
 	// case DOWN: {
-	// 	update.row =
-	// 		utils_clip(prev_cube_row[index] + 1, 0, GRID_ROWS - 1);
+	// 	update.row = utils_clip(row + 1, 0, GRID_ROWS - 1);
 	// 	break;
 	// }
 	// case RIGHT: {
-	// 	update.col =
-	// 		utils_clip(prev_cube_col[index] + 1, 0, GRID_COLS - 1);
+	// 	update.col = utils_clip(col + 1, 0, GRID_COLS - 1);
 	// 	break;
 	// }
 	// case LEFT: {
-	// 	update.col =
-	// 		utils_clip(prev_cube_col[index] - 1, 0, GRID_COLS - 1);
+	// 	update.col = utils_clip(col - 1, 0, GRID_COLS - 1);
 	// 	break;
 	// }
 	// }
@@ -438,7 +442,7 @@ void game_init(void)
 		OS_InitSemaphore(&cube_render_done[i], 0);
 		lifetimes[i] = 9;
 		cube_hit_status[i] = false;
-		directions[i] = Random_Direction();
+		directions[i] = UP;
 	}
 
 	BSP_Joystick_Input(&origin[0], &origin[1], &select); // Reset joystick
@@ -456,13 +460,13 @@ void game_init(void)
 	x = GAME_WIDTH / 2 - 1;
 	y = GAME_HEIGHT / 2 - 1;
 
-	OS_AddThread(&fthread_crosshair_render, 128, 4);
-	OS_AddThread(&fthread_gutter_render, 128, 4);
 	OS_AddThread(&fthread_cube_render0, 128, 4);
 	OS_AddThread(&fthread_cube_render1, 128, 4);
 	OS_AddThread(&fthread_cube_render2, 128, 4);
 	OS_AddThread(&fthread_cube_render3, 128, 4);
 	OS_AddThread(&fthread_cube_render4, 128, 4);
+	OS_AddThread(&fthread_crosshair_render, 128, 4);
+	OS_AddThread(&fthread_gutter_render, 128, 4);
 	OS_AddThread(&fthread_play_background_song, 128, 5);
 }
 

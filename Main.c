@@ -222,14 +222,20 @@ internal inline void fthread_cube_render_(size_t index)
 	CubeFifo_Get(&cube_fifos[index], &currUpdate);
 	// Only update on change
 	OS_bWait(&LCDFree);
-	if (prev_cube_row[index] != currUpdate.row ||
-	    prev_cube_col[index] != currUpdate.col) {
-		cube_render(prev_cube_row[index], prev_cube_col[index],
-			    LCD_BLACK);
-	}
+
+	// If hit make it black
 	if (cube_hit_status[index]) {
 		cube_render(currUpdate.row, currUpdate.col, LCD_BLACK);
 	} else {
+		// else check if we actually moved
+		// If we did, clear the old value and draw the new one
+		// else do nothing. as we are not hit, we can be sure that
+		// the old grid is consistent
+		if (prev_cube_row[index] != currUpdate.row ||
+		    prev_cube_col[index] != currUpdate.col) {
+			cube_render(prev_cube_row[index], prev_cube_col[index],
+				    LCD_BLACK);
+		}
 		cube_render(currUpdate.row, currUpdate.col, colors[index]);
 	}
 	prev_cube_row[index] = currUpdate.row;
@@ -241,7 +247,7 @@ internal inline void fthread_cube_render_(size_t index)
 void fthread_cube_render0(void)
 {
 	OS_Wait(&game_over_done);
-	while (running) {
+	while (running && !cube_hit_status[0]) {
 		fthread_cube_render_(0);
 	}
 	OS_bSignal(&cube_render_done[0]);
@@ -251,7 +257,7 @@ void fthread_cube_render0(void)
 void fthread_cube_render1(void)
 {
 	OS_Wait(&game_over_done);
-	while (running) {
+	while (running && !cube_hit_status[1]) {
 		fthread_cube_render_(1);
 	}
 	OS_bSignal(&cube_render_done[1]);
@@ -261,7 +267,7 @@ void fthread_cube_render1(void)
 void fthread_cube_render2(void)
 {
 	OS_Wait(&game_over_done);
-	while (running) {
+	while (running && !cube_hit_status[2]) {
 		fthread_cube_render_(2);
 	}
 	OS_bSignal(&cube_render_done[2]);
@@ -270,7 +276,7 @@ void fthread_cube_render2(void)
 void fthread_cube_render3(void)
 {
 	OS_Wait(&game_over_done);
-	while (running) {
+	while (running && !cube_hit_status[3]) {
 		fthread_cube_render_(3);
 	}
 	OS_bSignal(&cube_render_done[3]);
@@ -279,7 +285,7 @@ void fthread_cube_render3(void)
 void fthread_cube_render4(void)
 {
 	OS_Wait(&game_over_done);
-	while (running) {
+	while (running && !cube_hit_status[4]) {
 		fthread_cube_render_(4);
 	}
 	OS_bSignal(&cube_render_done[4]);
@@ -289,7 +295,7 @@ void fthread_cube_render4(void)
 void fthread_game_over(void)
 {
 	char buffer[19];
-	OS_AddThread(&fthread_play_lose_sound, 128, 2);
+	OS_AddThread(&fthread_play_lose_sound, 128, 4);
 
 	// Wait for render to be killed.
 	OS_bWait(&crosshair_render_done);
@@ -311,13 +317,14 @@ void fthread_game_over(void)
 	}
 
 	// Signal that you are done so that render can start
-	OS_Signal(&game_over_done);
-	OS_Signal(&game_over_done);
-	OS_Signal(&game_over_done);
-	OS_Signal(&game_over_done);
-	OS_Signal(&game_over_done);
-	OS_Signal(&game_over_done);
-	OS_Signal(&game_over_done);
+	// OS_Signal(&game_over_done);
+	// OS_Signal(&game_over_done);
+	// OS_Signal(&game_over_done);
+	// OS_Signal(&game_over_done);
+	// OS_Signal(&game_over_done);
+	// OS_Signal(&game_over_done);
+	// OS_Signal(&game_over_done);
+	OS_InitSemaphore(&game_over_done, 7);
 	OS_Kill();
 }
 

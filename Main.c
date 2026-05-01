@@ -127,21 +127,6 @@ void pthread_crosshair_update(void)
 
 	data.x = x;
 	data.y = y;
-
-	for (size_t i = 0; i < NUM_CUBES; i++) {
-		if (!cube_hit_status[i]) {
-			// Making this a toggle. If a cube is hit, it has to be
-			// assigned false from somewhere else. it stays true
-			// otherwise
-			bool hit = cube_hit(x, y, i);
-			cube_hit_status[i] |= hit;
-			if (hit) {
-				OS_AddThread(&fthread_play_good_sound, 128, 4);
-				OS_Suspend();
-			}
-		}
-	}
-
 	JsFifo_Put(data);
 }
 
@@ -166,6 +151,31 @@ void fthread_crosshair_render(void)
 			// If position changed clear the prev pos
 			BSP_LCD_DrawCrosshair(prevx, prevy, LCD_BLACK);
 		}
+		for (size_t i = 0; i < NUM_CUBES; i++) {
+			if (!cube_hit_status[i]) {
+				// Check we are on a block regardless of its
+				// hit status
+				if (cube_hit(data.x, data.y, i)) {
+					cube_render(prev_cube_row[i],
+						    prev_cube_col[i],
+						    LCD_BLACK);
+					// If this the first time hitting the
+					// cube, increase the score and
+					// play sound
+					if (!cube_hit_status[i]) {
+						score++;
+						// Making this a toggle. If a cube is hit, it has to be
+						// assigned false from somewhere else. it stays true
+						// otherwise
+						cube_hit_status[i] |= true;
+						OS_AddThread(
+							&fthread_play_good_sound,
+							128, 4);
+						OS_Suspend();
+					}
+				}
+			}
+		}
 		// Always render the red crosshair
 		// If we don't move the crosshair and a cube moves over on us
 		// the grid is rendered black. The cube is gone but so will our
@@ -175,7 +185,6 @@ void fthread_crosshair_render(void)
 		// Store the current values as prev for next iteration
 		prevx = data.x;
 		prevy = data.y;
-
 		OS_bSignal(&LCDFree);
 	}
 	// signal that you are done
@@ -217,15 +226,14 @@ internal inline void fthread_cube_render_(size_t index)
 	    prev_cube_col[index] != currUpdate.col) {
 		cube_render(prev_cube_row[index], prev_cube_col[index],
 			    LCD_BLACK);
-		if (cube_hit_status[index]) {
-			cube_render(currUpdate.row, currUpdate.col, LCD_RED);
-		} else {
-			cube_render(currUpdate.row, currUpdate.col,
-				    colors[index]);
-		}
-		prev_cube_row[index] = currUpdate.row;
-		prev_cube_col[index] = currUpdate.col;
 	}
+	if (cube_hit_status[index]) {
+		cube_render(currUpdate.row, currUpdate.col, LCD_BLACK);
+	} else {
+		cube_render(currUpdate.row, currUpdate.col, colors[index]);
+	}
+	prev_cube_row[index] = currUpdate.row;
+	prev_cube_col[index] = currUpdate.col;
 	OS_bSignal(&LCDFree);
 	OS_Suspend();
 }
@@ -316,10 +324,8 @@ void fthread_game_over(void)
 internal inline void pthread_cube_update_(size_t index)
 {
 	cubeDataType update;
-	score = (prev_cube_row[index] + 1) % GRID_ROWS;
-	hearts = prev_cube_col[index];
-	update.row = score;
-	update.col = hearts;
+	update.row = (prev_cube_row[index] + 1) % GRID_ROWS;
+	update.col = prev_cube_col[index];
 	CubeFifo_Put(&cube_fifos[index], &update);
 }
 
@@ -374,6 +380,10 @@ void game_init(void)
 		init.row = i;
 		init.col = i;
 		CubeFifo_Put(&cube_fifos[i], &init);
+		// When this is compared it should allway be not equal to any
+		// legal grid coord value
+		prev_cube_col[i] = i;
+		prev_cube_row[i] = i;
 		OS_InitSemaphore(&cube_render_done[i], 0);
 		lifetimes[i] = 9;
 		cube_hit_status[i] = false;
@@ -390,8 +400,8 @@ void game_init(void)
 
 	OS_InitSemaphore(&background_song_done, 0);
 
-	// score = 0;
-	// hearts = 5;
+	score = 0;
+	hearts = 5;
 	x = GAME_WIDTH / 2 - 1;
 	y = GAME_HEIGHT / 2 - 1;
 

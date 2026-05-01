@@ -51,12 +51,8 @@ uint16_t hearts;
 Sema4Type game_over_done;
 Sema4Type crosshair_render_done;
 Sema4Type gutter_render_done;
-<<<<<<< HEAD
-Sema4Type cube_render_done;
-Sema4Type background_song_done;
-=======
 Sema4Type cube_render_done[NUM_CUBES];
->>>>>>> origin/dbk
+Sema4Type background_song_done;
 
 Sema4Type pos_free;
 int32_t curr_pos[2];
@@ -70,6 +66,8 @@ Sema4Type gridFree[GRID_ROWS][GRID_COLS];
 // Both render can read the positions and can get interrupted by cube_update
 // which can cause irregularities
 Sema4Type position[NUM_CUBES];
+uint8_t cube_row[NUM_CUBES];
+uint8_t cube_col[NUM_CUBES];
 uint8_t prev_cube_row[NUM_CUBES];
 uint8_t prev_cube_col[NUM_CUBES];
 uint8_t lifetimes[NUM_CUBES];
@@ -191,8 +189,9 @@ void fthread_gutter_render(void)
 	OS_Kill();
 }
 
-uint16_t colors[NUM_CUBES] = { LCD_BLUE, LCD_GREEN, LCD_MAGENTA, LCD_ORANGE,
-			       LCD_WHITE };
+uint16_t colors[NUM_CUBES] = {
+	LCD_BLUE, LCD_GREEN, LCD_MAGENTA, LCD_ORANGE, LCD_WHITE
+};
 
 internal inline void fthread_cube_render_(size_t index)
 {
@@ -297,50 +296,12 @@ void fthread_game_over(void)
 
 internal inline void pthread_cube_update_(size_t index)
 {
-<<<<<<< HEAD
-	// cubeDataType currUpdate;
-	cubeDataType lastUpdate;
-	CubeFifo_Back(&lastUpdate);
-
-	score = lastUpdate.row;
-	hearts = lastUpdate.col;
-	lastUpdate.row = (lastUpdate.row + 1) % GRID_ROWS;
-	lastUpdate.col = (lastUpdate.col + 1) % GRID_COLS;
-	
-	CubeFifo_Put(&lastUpdate);
-	// currUpdate.col = (lastUpdate->col + 1) % GRID_COLS;
-	// currUpdate.row = (lastUpdate->row + 1) % GRID_ROWS;
-	// switch (directions[index]) {
-	// case UP: {
-	// 	currUpdate.row =
-	// 		utils_clip(lastUpdate->row + 1, 0, GRID_ROWS - 1);
-	// 	break;
-	// }
-	// case DOWN: {
-	// 	currUpdate.row =
-	// 		utils_clip(lastUpdate->row - 1, 0, GRID_ROWS - 1);
-	// 	break;
-	// }
-	// case RIGHT: {
-	// 	currUpdate.col =
-	// 		utils_clip(lastUpdate->col + 1, 0, GRID_COLS - 1);
-	// 	break;
-	// }
-	// case LEFT: {
-	// 	currUpdate.col =
-	// 		utils_clip(lastUpdate->col - 1, 0, GRID_COLS - 1);
-	// 	break;
-	// }
-	// }
-	// CubeFifo_Put(&currUpdate);
-=======
 	cubeDataType update;
 	score = (prev_cube_row[index] + 1) % GRID_ROWS;
 	hearts = prev_cube_col[index];
 	update.row = score;
 	update.col = hearts;
 	CubeFifo_Put(&cube_fifos[index], &update);
->>>>>>> origin/dbk
 }
 
 void pthread_cube_update(void)
@@ -406,14 +367,10 @@ void game_init(void)
 	OS_InitSemaphore(&game_over_done, 7);
 	OS_InitSemaphore(&crosshair_render_done, 0);
 	OS_InitSemaphore(&gutter_render_done, 0);
-<<<<<<< HEAD
-	OS_InitSemaphore(&cube_render_done, 0);
-	OS_InitSemaphore(&background_song_done, 0);
-=======
 	for (size_t i; i < NUM_CUBES; i++) {
 		OS_InitSemaphore(&cube_render_done[i], 0);
 	}
->>>>>>> origin/dbk
+	OS_InitSemaphore(&background_song_done, 0);
 
 	// score = 0;
 	for (size_t i = 0; i < ARR_SIZE(lifetimes); i++) {
@@ -425,22 +382,18 @@ void game_init(void)
 
 	OS_AddThread(&fthread_crosshair_render, 128, 4);
 	OS_AddThread(&fthread_gutter_render, 128, 4);
-<<<<<<< HEAD
-	OS_AddThread(&fthread_cube_render, 128, 4);
-	OS_AddThread(&fthread_play_background_song, 128, 5);
-=======
 	OS_AddThread(&fthread_cube_render0, 128, 4);
 	OS_AddThread(&fthread_cube_render1, 128, 4);
 	OS_AddThread(&fthread_cube_render2, 128, 4);
 	OS_AddThread(&fthread_cube_render3, 128, 4);
 	OS_AddThread(&fthread_cube_render4, 128, 4);
->>>>>>> origin/dbk
+	OS_AddThread(&fthread_play_background_song, 128, 5);
 }
 
 //******************* Main Function**********
 #if WHICH_MAIN == gameMain
 int main(void)
-{
+ {
 	OS_Init(); // initialize, disable interrupts
 	Sound_Init();
 	UART_Init();

@@ -189,9 +189,8 @@ void fthread_gutter_render(void)
 	OS_Kill();
 }
 
-uint16_t colors[NUM_CUBES] = {
-	LCD_BLUE, LCD_GREEN, LCD_MAGENTA, LCD_ORANGE, LCD_WHITE
-};
+uint16_t colors[NUM_CUBES] = { LCD_BLUE, LCD_GREEN, LCD_MAGENTA, LCD_ORANGE,
+			       LCD_WHITE };
 
 internal inline void fthread_cube_render_(size_t index)
 {
@@ -263,7 +262,7 @@ void fthread_game_over(void)
 {
 	char buffer[19];
 	OS_AddThread(&fthread_play_lose_sound, 128, 2);
-	
+
 	// Wait for render to be killed.
 	OS_bWait(&crosshair_render_done);
 	OS_bWait(&gutter_render_done);
@@ -393,7 +392,7 @@ void game_init(void)
 //******************* Main Function**********
 #if WHICH_MAIN == gameMain
 int main(void)
- {
+{
 	OS_Init(); // initialize, disable interrupts
 	Sound_Init();
 	UART_Init();

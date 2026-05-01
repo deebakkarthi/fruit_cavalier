@@ -19,7 +19,7 @@ Sema4Type buzzerFree;
 // Sound Effects
 
 static const uint32_t pitches1[] = {NOTE_C5, NOTE_NONE, NOTE_C5, NOTE_NONE, NOTE_G5};
-static const uint32_t durations1[] = {50, 50, 50, 50, 100, 50};
+static const uint32_t durations1[] = {50, 50, 50, 50, 100};
 
 static const soundEffect goodSoundEffect = {
 	.num_notes = 5,
@@ -28,12 +28,21 @@ static const soundEffect goodSoundEffect = {
 };
 
 static const uint32_t pitches2[] = {NOTE_C5, NOTE_NONE, NOTE_B4, NOTE_NONE, NOTE_A4};
-static const uint32_t durations2[] = {50, 50, 50, 50, 100, 50};
+static const uint32_t durations2[] = {50, 50, 50, 50, 100};
 
 static const soundEffect badSoundEffect = {
 	.num_notes = 5,
 	.pitches = (uint32_t *)pitches2,
 	.durations = (uint32_t *)durations2,
+};
+
+static const uint32_t pitches3[] = {NOTE_FS5, NOTE_NONE, NOTE_C5, NOTE_NONE, NOTE_A4};
+static const uint32_t durations3[] = {150, 50, 150, 50, 200};
+
+static const soundEffect loseSoundEffect = {
+	.num_notes = 5,
+	.pitches = (uint32_t *)pitches3,
+	.durations = (uint32_t *)durations3,
 };
 
 void Sound_Init(void)
@@ -176,6 +185,14 @@ void fthread_play_bad_sound(void)
 {
 	OS_bWait(&buzzerFree);
 	Sound_Play_Effect((soundEffect *)&badSoundEffect);
+	OS_bSignal(&buzzerFree);
+	OS_Kill();
+}
+
+void fthread_play_lose_sound(void)
+{
+	OS_bWait(&buzzerFree);
+	Sound_Play_Effect((soundEffect *)&loseSoundEffect);
 	OS_bSignal(&buzzerFree);
 	OS_Kill();
 }

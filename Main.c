@@ -212,6 +212,8 @@ void fthread_cube_render(void)
 void fthread_game_over(void)
 {
 	char buffer[19];
+	OS_AddThread(&fthread_play_lose_sound, 128, 2);
+	
 	// Wait for render to be killed.
 	OS_bWait(&crosshair_render_done);
 	OS_bWait(&gutter_render_done);

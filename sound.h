@@ -62,6 +62,11 @@ void fthread_play_good_sound(void);
 void fthread_play_bad_sound(void);
 
 /*
+ * Play a sound effect when the player loses the game.
+ */
+void fthread_play_lose_sound(void);
+
+/*
  * Play the background song in a loop.
  */
 void fthread_play_background_song(void);

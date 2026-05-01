@@ -211,7 +211,7 @@ void fthread_cube_render_(size_t index)
 	if (cube_hit_status[index]) {
 		OS_bWait(&LCDFree);
 		cube_render(prev_cube_row[index], prev_cube_col[index],
-			    LCD_RED);
+			    LCD_BLACK);
 		OS_bSignal(&gridFree[row][col]);
 		OS_bSignal(&LCDFree);
 		OS_bSignal(&cube_render_done[index]);
@@ -364,7 +364,7 @@ void pthread_cube_update(void)
 void SW1Push(void)
 {
 	if (OS_MsTime() > 20) { // debounce
-		if (OS_AddThread(&fthread_play_good_sound, 128, 4)) {
+		if (OS_AddThread(&fthread_play_good_sound, 128, 2)) {
 			OS_ClearMsTime();
 		}
 		OS_ClearMsTime(); // at least 20ms between touches

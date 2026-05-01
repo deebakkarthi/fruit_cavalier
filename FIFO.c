@@ -54,7 +54,9 @@ int JsFifo_Put(jsDataType data)
 	if (nextPutPt == JsGetPt) {
 		return (JSFIFOFAIL); // Failed, fifo full
 	} else {
-		*(JsPutPt) = data; // Put
+		// *(JsPutPt) = data; // Put
+		JsPutPt->x = data.x;
+		JsPutPt->y = data.y;
 		JsPutPt = nextPutPt; // Success, update
 		OS_Signal(&JsFifoAvailable);
 		return (JSFIFOSUCCESS);
@@ -65,7 +67,10 @@ int JsFifo_Put(jsDataType data)
 int JsFifo_Get(jsDataType *datapt)
 {
 	OS_Wait(&JsFifoAvailable);
-	*datapt = *(JsGetPt++);
+	// *datapt = *(JsGetPt++);
+	datapt->x = JsGetPt->x;
+	datapt->y = JsGetPt->y;
+	JsGetPt++;
 	if (JsGetPt == &JsFifo[JSFIFOSIZE]) {
 		JsGetPt = &JsFifo[0]; // wrap
 	}

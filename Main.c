@@ -54,12 +54,6 @@ Sema4Type gutter_render_done;
 Sema4Type cube_render_done[NUM_CUBES];
 Sema4Type background_song_done;
 
-Sema4Type pos_free;
-int32_t curr_pos[2];
-int32_t prev_pos[2];
-int dir;
-bool hit = false;
-
 // Semaphore to check if a grid spot is occupied
 Sema4Type gridFree[GRID_ROWS][GRID_COLS];
 // Semaphore to control access to actual positions
@@ -79,8 +73,7 @@ CubeFifo cube_fifos[NUM_CUBES];
 void game_init(void);
 void fthread_game_over(void);
 
-internal inline bool cube_hit(uint8_t crosshair_x, uint8_t crosshair_y,
-			      size_t index)
+bool cube_hit(uint8_t crosshair_x, uint8_t crosshair_y, size_t index)
 {
 	uint8_t cube_x, cube_y;
 	cube_x = cube_col_to_x(prev_cube_col[index]);
@@ -136,7 +129,7 @@ void pthread_crosshair_update(void)
 void fthread_crosshair_render(void)
 {
 	jsDataType data;
-
+	char buffer[25];
 	//Wait for gave_over to be killed.
 	OS_Wait(&game_over_done);
 	OS_bWait(&LCDFree);
@@ -152,28 +145,16 @@ void fthread_crosshair_render(void)
 			BSP_LCD_DrawCrosshair(prevx, prevy, LCD_BLACK);
 		}
 		for (size_t i = 0; i < NUM_CUBES; i++) {
-			if (!cube_hit_status[i]) {
-				// Check we are on a block regardless of its
-				// hit status
-				if (cube_hit(data.x, data.y, i)) {
-					cube_render(prev_cube_row[i],
-						    prev_cube_col[i],
-						    LCD_BLACK);
-					// If this the first time hitting the
-					// cube, increase the score and
-					// play sound
-					if (!cube_hit_status[i]) {
-						score++;
-						// Making this a toggle. If a cube is hit, it has to be
-						// assigned false from somewhere else. it stays true
-						// otherwise
-						cube_hit_status[i] |= true;
-						OS_AddThread(
-							&fthread_play_good_sound,
-							128, 4);
-						OS_Suspend();
-					}
-				}
+			bool hit = cube_hit(data.x, data.y, i);
+			if (hit) {
+				cube_hit_status[i] = true;
+				snprintf(buffer, sizeof(buffer),
+					 "T%d(%d, %d) by %d, %d\r\r\n", i,
+					 prev_cube_row[i], prev_cube_col[i],
+					 data.x, data.y);
+				UART_OutString(buffer);
+				cube_render(prev_cube_row[i], prev_cube_col[i],
+					    LCD_YELLOW);
 			}
 		}
 		// Always render the red crosshair
@@ -216,38 +197,62 @@ void fthread_gutter_render(void)
 uint16_t colors[NUM_CUBES] = { LCD_BLUE, LCD_GREEN, LCD_MAGENTA, LCD_ORANGE,
 			       LCD_WHITE };
 
-internal inline void fthread_cube_render_(size_t index)
+void fthread_cube_render_(size_t index)
 {
 	cubeDataType currUpdate;
+	uint8_t row, col;
+	row = prev_cube_row[index];
+	col = prev_cube_col[index];
+
 	CubeFifo_Get(&cube_fifos[index], &currUpdate);
 	// Only update on change
-	OS_bWait(&LCDFree);
 
 	// If hit make it black
 	if (cube_hit_status[index]) {
-		cube_render(currUpdate.row, currUpdate.col, LCD_BLACK);
+		OS_bWait(&LCDFree);
+		cube_render(prev_cube_row[index], prev_cube_col[index],
+			    LCD_RED);
+		OS_bSignal(&gridFree[row][col]);
+		OS_bSignal(&LCDFree);
+		OS_bSignal(&cube_render_done[index]);
+		OS_Kill();
 	} else {
-		// else check if we actually moved
-		// If we did, clear the old value and draw the new one
-		// else do nothing. as we are not hit, we can be sure that
-		// the old grid is consistent
-		if (prev_cube_row[index] != currUpdate.row ||
-		    prev_cube_col[index] != currUpdate.col) {
+		if (currUpdate.row == row && currUpdate.col == col) {
+			directions[index] = Random_Direction();
+			OS_bWait(&LCDFree);
+			cube_render(currUpdate.row, currUpdate.col,
+				    colors[index]);
+			OS_bSignal(&LCDFree);
+		} else {
+			// Acquire
+			OS_Wait(&gridFree[currUpdate.row][currUpdate.col]);
+
+			OS_bWait(&LCDFree);
+			cube_render(currUpdate.row, currUpdate.col,
+				    colors[index]);
+			// Release
 			cube_render(prev_cube_row[index], prev_cube_col[index],
-				    LCD_BLACK);
+				    LCD_RED);
+			OS_bSignal(&gridFree[row][col]);
+			UART_OutChar('T');
+			UART_OutUDec(index);
+			UART_OutString(": Freed");
+			UART_OutUDec(row);
+			UART_OutChar(',');
+			UART_OutUDec(col);
+			UART_OutCRLF();
+			prev_cube_row[index] = currUpdate.row;
+			prev_cube_col[index] = currUpdate.col;
+			OS_bSignal(&LCDFree);
 		}
-		cube_render(currUpdate.row, currUpdate.col, colors[index]);
 	}
-	prev_cube_row[index] = currUpdate.row;
-	prev_cube_col[index] = currUpdate.col;
-	OS_bSignal(&LCDFree);
 	OS_Suspend();
 }
 
 void fthread_cube_render0(void)
 {
 	OS_Wait(&game_over_done);
-	while (running && !cube_hit_status[0]) {
+	while (running) {
 		fthread_cube_render_(0);
 	}
 	OS_bSignal(&cube_render_done[0]);
@@ -257,7 +262,7 @@ void fthread_cube_render0(void)
 void fthread_cube_render1(void)
 {
 	OS_Wait(&game_over_done);
-	while (running && !cube_hit_status[1]) {
+	while (running) {
 		fthread_cube_render_(1);
 	}
 	OS_bSignal(&cube_render_done[1]);
@@ -267,7 +272,7 @@ void fthread_cube_render1(void)
 void fthread_cube_render2(void)
 {
 	OS_Wait(&game_over_done);
-	while (running && !cube_hit_status[2]) {
+	while (running) {
 		fthread_cube_render_(2);
 	}
 	OS_bSignal(&cube_render_done[2]);
@@ -276,7 +281,7 @@ void fthread_cube_render2(void)
 void fthread_cube_render3(void)
 {
 	OS_Wait(&game_over_done);
-	while (running && !cube_hit_status[3]) {
+	while (running) {
 		fthread_cube_render_(3);
 	}
 	OS_bSignal(&cube_render_done[3]);
@@ -285,7 +290,7 @@ void fthread_cube_render3(void)
 void fthread_cube_render4(void)
 {
 	OS_Wait(&game_over_done);
-	while (running && !cube_hit_status[4]) {
+	while (running) {
 		fthread_cube_render_(4);
 	}
 	OS_bSignal(&cube_render_done[4]);
@@ -328,11 +333,31 @@ void fthread_game_over(void)
 	OS_Kill();
 }
 
-internal inline void pthread_cube_update_(size_t index)
+void pthread_cube_update_(size_t index)
 {
 	cubeDataType update;
-	update.row = (prev_cube_row[index] + 1) % GRID_ROWS;
-	update.col = prev_cube_col[index];
+	cubeDataType last;
+	CubeFifo_Back(&cube_fifos[index], &last);
+	update.row = last.row;
+	update.col = last.col;
+	//switch (directions[index]) {
+	//case UP: {
+	//	update.row = utils_clip(last.row - 1, 0, GRID_ROWS - 1);
+	//	break;
+	//}
+	//case DOWN: {
+	//	update.row = utils_clip(last.row + 1, 0, GRID_ROWS - 1);
+	//	break;
+	//}
+	//case RIGHT: {
+	//	update.col = utils_clip(last.col + 1, 0, GRID_ROWS - 1);
+	//	break;
+	//}
+	//case LEFT: {
+	//	update.col = utils_clip(last.col - 1, 0, GRID_ROWS - 1);
+	//	break;
+	//}
+	//}
 	CubeFifo_Put(&cube_fifos[index], &update);
 }
 
@@ -379,28 +404,42 @@ void Random_Init(void)
 void game_init(void)
 {
 	cubeDataType init;
-
 	Random_Init();
 	JsFifo_Init();
+
+	// The the grid spots are free at the start
+	for (size_t i = 0; i < GRID_ROWS; i++) {
+		for (size_t j = 0; j < GRID_COLS; j++) {
+			OS_InitSemaphore(&gridFree[i][j], 1);
+		}
+	}
 	for (size_t i = 0; i < NUM_CUBES; i++) {
 		CubeFifo_Init(&cube_fifos[i]);
-		init.row = i;
-		init.col = i;
-		CubeFifo_Put(&cube_fifos[i], &init);
-		// When this is compared it should allway be not equal to any
-		// legal grid coord value
-		prev_cube_col[i] = i;
-		prev_cube_row[i] = i;
+
+		do {
+			// init.row = Random_Next_Range(0, GRID_ROWS);
+			// init.col = Random_Next_Range(0, GRID_COLS);
+			init.row = 0;
+			init.col = i;
+		} while (gridFree[init.row][init.col].Value == 0);
+		// Can't call OS_Wait now as OS_Launch may not be called yet
+		OS_InitSemaphore(&gridFree[init.row][init.col], 0);
+
+		CubeFifo_Put(&(cube_fifos[i]), &init);
+
+		prev_cube_col[i] = init.col;
+		prev_cube_row[i] = init.row;
+
 		OS_InitSemaphore(&cube_render_done[i], 0);
 		lifetimes[i] = 9;
 		cube_hit_status[i] = false;
+		directions[i] = Random_Direction();
 	}
 
 	BSP_Joystick_Input(&origin[0], &origin[1], &select); // Reset joystick
 
 	// LCD is initially free
 	OS_InitSemaphore(&LCDFree, 1);
-	OS_InitSemaphore(&pos_free, 1);
 	OS_InitSemaphore(&game_over_done, 7);
 	OS_InitSemaphore(&crosshair_render_done, 0);
 	OS_InitSemaphore(&gutter_render_done, 0);

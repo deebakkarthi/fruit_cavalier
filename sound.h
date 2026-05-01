@@ -7,6 +7,29 @@
 
 #include <stdint.h>
 
+// Sound Effects
+
+/*
+ * A sound effect containing notes of varying pitch and duration
+ */
+typedef struct {
+	uint32_t num_notes;
+	uint32_t *pitches;
+	uint32_t *durations;
+} soundEffect;
+
+/*
+ * The score sound effect
+ */
+extern const soundEffect goodSoundEffect;
+
+/*
+ * The life lost/game over sound effect
+ */
+extern const soundEffect badSoundEffect;
+
+// Sound Functions
+
 /*
  * Initialize the pulse width modulator (PWM)
  * See datasheet p. 1239
@@ -24,9 +47,15 @@ void Sound_Set_Pitch(uint32_t pitch);
 void Sound_Set_Enabled(int enabled);
 
 /*
- * Play a sequence of notes with give size, pitches, and durations.
+ * Play a sequence of notes with given size, pitches, and durations.
  * Note: durations are in ms
  */
 void Sound_Play_Notes(int num, uint32_t *pitches, uint32_t *durations);
+
+/*
+ * Play a sequence of notes with give size, pitches, and durations.
+ * Note: durations are in ms
+ */
+void Sound_Play_Effect(soundEffect *effect);
 
 #endif

@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include "config.h"
+#include "game.h"
 #include "os.h"
 #include "PLL.h"
 #include "sound.h"
@@ -13,6 +14,28 @@
 #include "tone_pitch.h"
 
 Sema4Type buzzerFree;
+
+// Sound Effects
+
+static const int num_notes1 = 5;
+static const uint32_t pitches1[] = {NOTE_C5, NOTE_NONE, NOTE_C5, NOTE_NONE, NOTE_G5};
+static const uint32_t durations1[] = {50, 50, 50, 50, 100, 50};
+
+const soundEffect goodSoundEffect = {
+	.num_notes = num_notes1,
+	.pitches = (uint32_t *)pitches1,
+	.durations = (uint32_t *)durations1,
+};
+
+static const int num_notes2 = 5;
+static const uint32_t pitches2[] = {NOTE_C5, NOTE_NONE, NOTE_B4, NOTE_NONE, NOTE_A4};
+static const uint32_t durations2[] = {50, 50, 50, 50, 100, 50};
+
+const soundEffect badSoundEffect = {
+	.num_notes = num_notes2,
+	.pitches = (uint32_t *)pitches2,
+	.durations = (uint32_t *)durations2,
+};
 
 void Sound_Init(void)
 {
@@ -99,6 +122,10 @@ void Sound_Play_Notes(int num, uint32_t *pitches, uint32_t *durations)
 	Sound_Set_Enabled(0);
 }
 
+void Sound_Play_Effect(soundEffect *effect) {
+	Sound_Play_Notes(effect->num_notes, effect->pitches, effect->durations);
+}
+
 int melody[] = {
   NOTE_GS4, NOTE_G4, NOTE_GS4, NOTE_B3, NOTE_GS4, NOTE_GS4, NOTE_FS4, NOTE_E4, NOTE_FS4, NOTE_DS4, 
   NOTE_A4, NOTE_GS4, NOTE_A4, NOTE_FS4, NOTE_A4, NOTE_A4, NOTE_GS4, NOTE_FS4, NOTE_GS4, NOTE_E4, NOTE_B3, 
@@ -141,34 +168,17 @@ int oscillation_period = 60;
 
 void PlayGoodSound(void)
 {
-	static int num_notes = 5;
-	static uint32_t pitches[] = {NOTE_C5, NOTE_NONE, NOTE_C5, NOTE_NONE, NOTE_G5};
-	static uint32_t durations[] = {50, 50, 50, 50, 100, 50};
-	
-  //while (1)
-	//{
-		// Wait until sound should play
-		//OS_bWait(&playSound1);
-		OS_bWait(&buzzerFree);
-		Sound_Play_Notes(num_notes, pitches, durations);
-		OS_bSignal(&buzzerFree);
-	//}
+	OS_bWait(&buzzerFree);
+	Sound_Play_Effect(&goodSoundEffect);
+	OS_bSignal(&buzzerFree);
 	OS_Kill();
 }
 
 void PlayBadSound(void)
 {
-	static int num_notes = 5;
-	static uint32_t pitches[] = {NOTE_C5, NOTE_NONE, NOTE_B4, NOTE_NONE, NOTE_A4};
-	static uint32_t durations[] = {50, 50, 50, 50, 100, 50};
-	
-	//while (1)
-	//{
-		//OS_bWait(&playSound2);
-		OS_bWait(&buzzerFree);
-		Sound_Play_Notes(num_notes, pitches, durations);
-		OS_bSignal(&buzzerFree);
-	//}
+	OS_bWait(&buzzerFree);
+	Sound_Play_Effect(&badSoundEffect);
+	OS_bSignal(&buzzerFree);
 	OS_Kill();
 }
 

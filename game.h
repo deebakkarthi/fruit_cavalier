@@ -5,6 +5,8 @@
 #ifndef _GAME_H
 #define _GAME_H
 
+#include <stdint.h>
+
 // Font constants
 
 #define FONT_WIDTH 6

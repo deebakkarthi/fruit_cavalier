@@ -34,6 +34,7 @@
 #define CROSSSIZE 5
 #define PERIOD 4000000 // DAS 20Hz sampling period in system time units
 #define NUM_CUBES 5
+#define MAX_LIFE 4
 
 extern Sema4Type LCDFree;
 extern Sema4Type buzzerFree;
@@ -158,7 +159,7 @@ void fthread_crosshair_render(void)
 					score++;
 					cube_hit_status[i] |= true;
 					cube_render(prev_cube_row[i],
-						    prev_cube_col[i], LCD_RED);
+						    prev_cube_col[i], LCD_BLACK);
 					OS_AddThread(&fthread_play_good_sound,
 						     128, 3);
 					// OS_Suspend();
@@ -449,7 +450,7 @@ void cube_init()
 		prev_cube_col[i] = init.col;
 
 		OS_InitSemaphore(&cube_render_done[i], 0);
-		lifetimes[i] = 9;
+		lifetimes[i] = MAX_LIFE;
 		cube_hit_status[i] = false;
 		directions[i] = UP;
 	}

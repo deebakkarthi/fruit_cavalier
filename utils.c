@@ -32,6 +32,7 @@ int utils_clip(const int a, const int min, const int max)
  *
  * higher a causes a higher gain even with small x
  * higher b essentially gives the minimum gain even when x=0
+ * Stolen from https://www.chiefdelphi.com/t/paper-joystick-sensitivity-gain-adjustment/107280
  *
  * @param x input value to be mapped
  * @param a low input gain

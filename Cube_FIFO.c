@@ -36,7 +36,7 @@ void CubeFifo_Init(CubeFifo *fifo)
 	long sr;
 	sr = StartCritical(); // make atomic
 	OS_InitSemaphore(&(fifo->lock), 0);
-	fifo->put_ptr = fifo->get_ptr = &fifo->container[0]; // Empty
+	fifo->put_ptr = fifo->get_ptr = fifo->container;
 	EndCritical(sr);
 }
 
@@ -71,34 +71,9 @@ int CubeFifo_Get(CubeFifo *fifo, cubeDataType *datapt)
 	datapt->col = fifo->get_ptr->col;
 	fifo->get_ptr++;
 	if (fifo->get_ptr == &(fifo->container[CUBEFIFOSIZE])) {
-		fifo->get_ptr = &fifo->container[0]; // wrap
+		fifo->get_ptr = fifo->container; // wrap
 	}
 	return (CUBEFIFOSUCCESS);
-}
-// check element from back of pointer FIFO
-// return RXFIFOSUCCESS if successful
-int CubeFifo_Front(CubeFifo *fifo, cubeDataType *datapt)
-{
-	if (fifo->get_ptr == fifo->container &&
-	    fifo->put_ptr == fifo->container) {
-		return CUBEFIFOFAIL;
-	}
-	datapt->col = fifo->get_ptr->col;
-	datapt->row = fifo->get_ptr->row;
-	return CUBEFIFOSUCCESS;
-}
-// check element from back of pointer FIFO
-// return RXFIFOSUCCESS if successful
-int CubeFifo_Back(CubeFifo *fifo, cubeDataType *datapt)
-{
-	// OS_Wait(&CubeFifoAvailable);
-	if (fifo->get_ptr == fifo->container &&
-	    fifo->put_ptr == fifo->container) {
-		return CUBEFIFOFAIL;
-	}
-	datapt->col = fifo->put_ptr->col;
-	datapt->row = fifo->put_ptr->row;
-	return CUBEFIFOSUCCESS;
 }
 // number of elements in pointer FIFO
 // 0 to RXFIFOSIZE-1

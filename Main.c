@@ -129,7 +129,6 @@ void pthread_crosshair_update(void)
 void fthread_crosshair_render(void)
 {
 	jsDataType data;
-	char buffer[25];
 	//Wait for gave_over to be killed.
 	OS_Wait(&game_over_done);
 	OS_bWait(&LCDFree);
@@ -145,16 +144,17 @@ void fthread_crosshair_render(void)
 			BSP_LCD_DrawCrosshair(prevx, prevy, LCD_BLACK);
 		}
 		for (size_t i = 0; i < NUM_CUBES; i++) {
-			bool hit = cube_hit(data.x, data.y, i);
-			if (hit) {
-				cube_hit_status[i] = true;
-				snprintf(buffer, sizeof(buffer),
-					 "T%d(%d, %d) by %d, %d\r\r\n", i,
-					 prev_cube_row[i], prev_cube_col[i],
-					 data.x, data.y);
-				UART_OutString(buffer);
-				cube_render(prev_cube_row[i], prev_cube_col[i],
-					    LCD_YELLOW);
+			if (!cube_hit_status[i]) {
+				if (cube_hit(data.x, data.y, i)) {
+					score++;
+					cube_hit_status[i] |= true;
+					cube_render(prev_cube_row[i],
+						    prev_cube_col[i],
+						    LCD_BLACK);
+					OS_AddThread(&fthread_play_good_sound,
+						     128, 3);
+					OS_Suspend();
+				}
 			}
 		}
 		// Always render the red crosshair
@@ -234,13 +234,6 @@ void fthread_cube_render_(size_t index)
 			cube_render(prev_cube_row[index], prev_cube_col[index],
 				    LCD_RED);
 			OS_bSignal(&gridFree[row][col]);
-			UART_OutChar('T');
-			UART_OutUDec(index);
-			UART_OutString(": Freed");
-			UART_OutUDec(row);
-			UART_OutChar(',');
-			UART_OutUDec(col);
-			UART_OutCRLF();
 			prev_cube_row[index] = currUpdate.row;
 			prev_cube_col[index] = currUpdate.col;
 			OS_bSignal(&LCDFree);
@@ -337,9 +330,8 @@ void pthread_cube_update_(size_t index)
 {
 	cubeDataType update;
 	cubeDataType last;
-	CubeFifo_Back(&cube_fifos[index], &last);
-	update.row = last.row;
-	update.col = last.col;
+	update.row = prev_cube_row[index];
+	update.col = prev_cube_col[index];
 	//switch (directions[index]) {
 	//case UP: {
 	//	update.row = utils_clip(last.row - 1, 0, GRID_ROWS - 1);
@@ -425,10 +417,10 @@ void game_init(void)
 		// Can't call OS_Wait now as OS_Launch may not be called yet
 		OS_InitSemaphore(&gridFree[init.row][init.col], 0);
 
-		CubeFifo_Put(&(cube_fifos[i]), &init);
+		CubeFifo_Put(&cube_fifos[i], &init);
 
-		prev_cube_col[i] = init.col;
 		prev_cube_row[i] = init.row;
+		prev_cube_col[i] = init.col;
 
 		OS_InitSemaphore(&cube_render_done[i], 0);
 		lifetimes[i] = 9;

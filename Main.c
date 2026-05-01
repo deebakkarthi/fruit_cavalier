@@ -34,7 +34,8 @@
 #define CROSSSIZE 5
 #define PERIOD 4000000 // DAS 20Hz sampling period in system time units
 #define NUM_CUBES 5
-#define MAX_LIFE 4
+#define MAX_LIFE 9
+#define MIN_LIFE 4
 
 extern Sema4Type LCDFree;
 extern Sema4Type buzzerFree;
@@ -451,7 +452,7 @@ void cube_init()
 		prev_cube_col[i] = init.col;
 
 		OS_InitSemaphore(&cube_render_done[i], 0);
-		lifetimes[i] = MAX_LIFE;
+		lifetimes[i] = Random_Next_Range(MIN_LIFE, MAX_LIFE + 1);
 		cube_hit_status[i] = false;
 		directions[i] = UP;
 	}

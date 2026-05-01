@@ -72,6 +72,9 @@ CubeFifo cube_fifos[NUM_CUBES];
 
 void game_init(void);
 void fthread_game_over(void);
+void cube_init();
+
+uint8_t active_cubes;
 
 bool cube_hit(uint8_t crosshair_x, uint8_t crosshair_y, size_t index)
 {
@@ -214,6 +217,7 @@ void fthread_cube_render_(size_t index)
 		OS_bSignal(&gridFree[row][col]);
 		OS_bSignal(&LCDFree);
 		OS_bSignal(&cube_render_done[index]);
+		active_cubes--;
 		OS_Kill();
 	} else {
 		if (currUpdate.row == row && currUpdate.col == col) {
@@ -266,6 +270,7 @@ void fthread_cube_render0(void)
 	while (running) {
 		fthread_cube_render_(0);
 	}
+	active_cubes--;
 	OS_bSignal(&cube_render_done[0]);
 	OS_Kill();
 }
@@ -276,6 +281,7 @@ void fthread_cube_render1(void)
 	while (running) {
 		fthread_cube_render_(1);
 	}
+	active_cubes--;
 	OS_bSignal(&cube_render_done[1]);
 	OS_Kill();
 }
@@ -286,6 +292,7 @@ void fthread_cube_render2(void)
 	while (running) {
 		fthread_cube_render_(2);
 	}
+	active_cubes--;
 	OS_bSignal(&cube_render_done[2]);
 	OS_Kill();
 }
@@ -295,6 +302,7 @@ void fthread_cube_render3(void)
 	while (running) {
 		fthread_cube_render_(3);
 	}
+	active_cubes--;
 	OS_bSignal(&cube_render_done[3]);
 	OS_Kill();
 }
@@ -304,6 +312,7 @@ void fthread_cube_render4(void)
 	while (running) {
 		fthread_cube_render_(4);
 	}
+	active_cubes--;
 	OS_bSignal(&cube_render_done[4]);
 	OS_Kill();
 }
@@ -369,14 +378,14 @@ void pthread_cube_update_(size_t index)
 
 void pthread_cube_update(void)
 {
-	if (running) {
-		for (size_t i = 0; i < NUM_CUBES; i++) {
-			pthread_cube_update_(i);
-		}
-		if (hearts == 0) {
-			running = false;
-			OS_AddThread(&fthread_game_over, 128, 4);
-		}
+	for (size_t i = 0; i < NUM_CUBES; i++) {
+		pthread_cube_update_(i);
+	}
+	if (hearts == 0) {
+		running = false;
+		OS_AddThread(&fthread_game_over, 128, 4);
+	} else if (active_cubes == 0) {
+		cube_init();
 	}
 }
 
@@ -413,12 +422,9 @@ void Random_Init(void)
 	Random_Set_Seed(OS_Time());
 }
 
-void game_init(void)
+void cube_init()
 {
-	cubeDataType init;
-	Random_Init();
-	JsFifo_Init();
-
+	active_cubes = 5;
 	// The the grid spots are free at the start
 	for (size_t i = 0; i < GRID_ROWS; i++) {
 		for (size_t j = 0; j < GRID_COLS; j++) {
@@ -426,6 +432,7 @@ void game_init(void)
 		}
 	}
 	for (size_t i = 0; i < NUM_CUBES; i++) {
+		cubeDataType init;
 		CubeFifo_Init(&cube_fifos[i]);
 
 		do {
@@ -446,12 +453,28 @@ void game_init(void)
 		cube_hit_status[i] = false;
 		directions[i] = UP;
 	}
+	OS_AddThread(&fthread_cube_render0, 128, 4);
+	OS_AddThread(&fthread_cube_render1, 128, 4);
+	OS_AddThread(&fthread_cube_render2, 128, 4);
+	OS_AddThread(&fthread_cube_render3, 128, 4);
+	OS_AddThread(&fthread_cube_render4, 128, 4);
+	OS_InitSemaphore(&game_over_done, 5);
+}
+
+void game_init(void)
+{
+	Random_Init();
+	JsFifo_Init();
+
+	cube_init();
+	// Make it 7
+	OS_Signal(&game_over_done);
+	OS_Signal(&game_over_done);
 
 	BSP_Joystick_Input(&origin[0], &origin[1], &select); // Reset joystick
 
 	// LCD is initially free
 	OS_InitSemaphore(&LCDFree, 1);
-	OS_InitSemaphore(&game_over_done, 7);
 	OS_InitSemaphore(&crosshair_render_done, 0);
 	OS_InitSemaphore(&gutter_render_done, 0);
 
@@ -462,11 +485,6 @@ void game_init(void)
 	x = GAME_WIDTH / 2 - 1;
 	y = GAME_HEIGHT / 2 - 1;
 
-	OS_AddThread(&fthread_cube_render0, 128, 4);
-	OS_AddThread(&fthread_cube_render1, 128, 4);
-	OS_AddThread(&fthread_cube_render2, 128, 4);
-	OS_AddThread(&fthread_cube_render3, 128, 4);
-	OS_AddThread(&fthread_cube_render4, 128, 4);
 	OS_AddThread(&fthread_crosshair_render, 128, 4);
 	OS_AddThread(&fthread_gutter_render, 128, 4);
 	OS_AddThread(&fthread_play_background_song, 128, 5);

@@ -351,11 +351,11 @@ void game_init(void)
 	JsFifo_Init();
 	for (size_t i = 0; i < NUM_CUBES; i++) {
 		CubeFifo_Init(&cube_fifos[i]);
-	}
-	for (size_t i = 0; i < NUM_CUBES; i++) {
 		init.row = i;
 		init.col = i;
 		CubeFifo_Put(&cube_fifos[i], &init);
+		OS_InitSemaphore(&cube_render_done[i], 0);
+		lifetimes[i] = 9;
 	}
 
 	BSP_Joystick_Input(&origin[0], &origin[1], &select); // Reset joystick
@@ -366,15 +366,10 @@ void game_init(void)
 	OS_InitSemaphore(&game_over_done, 7);
 	OS_InitSemaphore(&crosshair_render_done, 0);
 	OS_InitSemaphore(&gutter_render_done, 0);
-	for (size_t i; i < NUM_CUBES; i++) {
-		OS_InitSemaphore(&cube_render_done[i], 0);
-	}
+
 	OS_InitSemaphore(&background_song_done, 0);
 
 	// score = 0;
-	for (size_t i = 0; i < ARR_SIZE(lifetimes); i++) {
-		lifetimes[i] = 9;
-	}
 	// hearts = 5;
 	x = GAME_WIDTH / 2 - 1;
 	y = GAME_HEIGHT / 2 - 1;

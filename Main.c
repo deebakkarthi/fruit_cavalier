@@ -425,7 +425,8 @@ void game_init(void)
 		do {
 			init.row = Random_Next_Range(0, GRID_ROWS);
 			init.col = Random_Next_Range(0, GRID_COLS);
-		} while (gridFree[init.row][init.col].Value == 0);
+		} while (gridFree[init.row][init.col].Value == 0 ||
+			 (init.row == 2 && init.col == 3));
 		// Can't call OS_Wait now as OS_Launch may not be called yet
 		OS_InitSemaphore(&gridFree[init.row][init.col], 0);
 

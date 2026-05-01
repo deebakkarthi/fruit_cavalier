@@ -285,9 +285,6 @@ void pthread_cube_update(void)
 	if (score == 0)
 	{
 		OS_AddThread(&fthread_play_bad_sound, 128, 1);
-	} else
-	{
-		OS_AddThread(&fthread_play_good_sound, 128, 1);
 	}
 }
 
@@ -295,9 +292,9 @@ void pthread_cube_update(void)
 void SW1Push(void)
 {
 	if (OS_MsTime() > 20) { // debounce
-		// if (OS_AddThread(&fthread_toggle_help, 128, 1)) {
-		// 	OS_ClearMsTime();
-		// }
+		if (OS_AddThread(&fthread_play_good_sound, 128, 4)) {
+			OS_ClearMsTime();
+		}
 		OS_ClearMsTime(); // at least 20ms between touches
 	}
 }
@@ -370,6 +367,7 @@ int main(void)
 	// 2 kHz real time sampling of PD3
 	OS_AddSW1Task(&SW1Push, 4);
 	OS_AddSW2Task(&SW2Push, 4);
+	OS_AddThread(&fthread_play_background_song, 128, 5);
 	OS_AddPeriodicThread(&pthread_crosshair_update, PERIOD, 3);
 	OS_AddPeriodicThread(&pthread_cube_update, TIME_1S, 3);
 

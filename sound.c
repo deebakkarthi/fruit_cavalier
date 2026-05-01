@@ -14,6 +14,7 @@
 #include "tone_pitch.h"
 
 Sema4Type buzzerFree;
+int playing_sound = 0;
 
 // Sound Effects
 
@@ -161,7 +162,7 @@ int playSound = 1;
 float duration = 0;
 int note_index = 0;
 int curr_pitch = 10;
-int oscillation_period = 60;
+int oscillaiton_period = 60;
 
 void fthread_play_good_sound(void)
 {
@@ -178,8 +179,6 @@ void fthread_play_bad_sound(void)
 	OS_bSignal(&buzzerFree);
 	OS_Kill();
 }
-
-#if WHICH_MAIN == soundMain
 
 void Sound_SW1Push(void)
 {
@@ -210,7 +209,7 @@ void Dummy(void)
 	}
 }
 
-void ThreadFunc(void)
+void fthread_play_background_song(void)
 {
 	do 
 	{
@@ -229,19 +228,23 @@ void ThreadFunc(void)
 					
 					if ((currTime - lastOscillateTime) >= oscillation_period)
 					{
+							OS_bWait(&buzzerFree);
 							oscillation_state ^= 0x01; 
 							Sound_Set_Pitch(melody[note_index] * (oscillation_state + 1));
 							
 							lastOscillateTime = currTime;
+							OS_bSignal(&buzzerFree);
 					}
 					//OS_Sleep(1);
-					//OS_Suspend();
+					OS_Suspend();
 			}
 
 			note_index = (note_index + 1)%145; // Move to next note after duration expires
 			Sound_Set_Enabled(0); // Turn off sound after melody finishes
-	} while(1);
+	} while(!playing_sound);
 }
+
+#if WHICH_MAIN == soundMain
 
 int main(void)
 {

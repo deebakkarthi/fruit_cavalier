@@ -6,6 +6,9 @@
 #define _SOUND_H_
 
 #include <stdint.h>
+#include "tone_pitch.h"
+
+#define oscillation_period  60
 
 // Sound Effects
 
@@ -57,5 +60,10 @@ void fthread_play_good_sound(void);
  * Play a sound effect when the player loses life.
  */
 void fthread_play_bad_sound(void);
+
+/*
+ * Play the background song in a loop.
+ */
+void fthread_play_background_song(void);
 	
 #endif

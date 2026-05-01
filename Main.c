@@ -48,7 +48,7 @@ uint16_t hearts;
 Sema4Type game_over_done;
 Sema4Type crosshair_render_done;
 Sema4Type gutter_render_done;
-Sema4Type cube_render_done;
+Sema4Type cube_render_done[NUM_CUBES];
 
 Sema4Type pos_free;
 int32_t curr_pos[2];
@@ -186,29 +186,69 @@ void fthread_gutter_render(void)
 uint16_t colors[NUM_CUBES] = { LCD_BLUE, LCD_GREEN, LCD_MAGENTA, LCD_ORANGE,
 			       LCD_WHITE };
 
-void fthread_cube_render(void)
+internal inline void fthread_cube_render_(size_t index)
 {
 	cubeDataType currUpdate;
+	CubeFifo_Get(&cube_fifos[index], &currUpdate);
+	// Only update on change
+	OS_bWait(&LCDFree);
+	if (prev_cube_row[index] != currUpdate.row ||
+	    prev_cube_col[index] != currUpdate.col) {
+		cube_render(prev_cube_row[index], prev_cube_col[index],
+			    LCD_BLACK);
+		cube_render(currUpdate.row, currUpdate.col, colors[index]);
+		prev_cube_row[index] = currUpdate.row;
+		prev_cube_col[index] = currUpdate.col;
+	}
+	OS_bSignal(&LCDFree);
+	OS_Suspend();
+}
+
+void fthread_cube_render0(void)
+{
 	OS_Wait(&game_over_done);
 	while (running) {
-		for (size_t index = 0; index < NUM_CUBES; index++) {
-			CubeFifo_Get(&cube_fifos[index], &currUpdate);
-			// Only update on change
-			if (prev_cube_row[index] != currUpdate.row ||
-			    prev_cube_col[index] != currUpdate.col) {
-				OS_bWait(&LCDFree);
-				cube_render(prev_cube_row[index],
-					    prev_cube_col[index], LCD_BLACK);
-				cube_render(currUpdate.row, currUpdate.col,
-					    colors[index]);
-				prev_cube_row[index] = currUpdate.row;
-				prev_cube_col[index] = currUpdate.col;
-				OS_bSignal(&LCDFree);
-			}
-			OS_Suspend();
-		}
+		fthread_cube_render_(0);
 	}
-	OS_bSignal(&cube_render_done);
+	OS_bSignal(&cube_render_done[0]);
+	OS_Kill();
+}
+
+void fthread_cube_render1(void)
+{
+	OS_Wait(&game_over_done);
+	while (running) {
+		fthread_cube_render_(1);
+	}
+	OS_bSignal(&cube_render_done[1]);
+	OS_Kill();
+}
+
+void fthread_cube_render2(void)
+{
+	OS_Wait(&game_over_done);
+	while (running) {
+		fthread_cube_render_(2);
+	}
+	OS_bSignal(&cube_render_done[2]);
+	OS_Kill();
+}
+void fthread_cube_render3(void)
+{
+	OS_Wait(&game_over_done);
+	while (running) {
+		fthread_cube_render_(3);
+	}
+	OS_bSignal(&cube_render_done[3]);
+	OS_Kill();
+}
+void fthread_cube_render4(void)
+{
+	OS_Wait(&game_over_done);
+	while (running) {
+		fthread_cube_render_(4);
+	}
+	OS_bSignal(&cube_render_done[4]);
 	OS_Kill();
 }
 
@@ -218,7 +258,11 @@ void fthread_game_over(void)
 	// Wait for render to be killed.
 	OS_bWait(&crosshair_render_done);
 	OS_bWait(&gutter_render_done);
-	OS_bWait(&cube_render_done);
+	OS_bWait(&cube_render_done[0]);
+	OS_bWait(&cube_render_done[1]);
+	OS_bWait(&cube_render_done[2]);
+	OS_bWait(&cube_render_done[3]);
+	OS_bWait(&cube_render_done[4]);
 
 	OS_bWait(&LCDFree);
 	BSP_LCD_FillScreen(BGCOLOR);
@@ -234,10 +278,14 @@ void fthread_game_over(void)
 	OS_Signal(&game_over_done);
 	OS_Signal(&game_over_done);
 	OS_Signal(&game_over_done);
+	OS_Signal(&game_over_done);
+	OS_Signal(&game_over_done);
+	OS_Signal(&game_over_done);
+	OS_Signal(&game_over_done);
 	OS_Kill();
 }
 
-void pthread_cube_update_(size_t index)
+internal inline void pthread_cube_update_(size_t index)
 {
 	cubeDataType update;
 	score = (prev_cube_row[index] + 1) % GRID_ROWS;
@@ -296,8 +344,8 @@ void game_init(void)
 	for (size_t i = 0; i < NUM_CUBES; i++) {
 		CubeFifo_Init(&cube_fifos[i]);
 	}
-	init.row = 0;
 	for (size_t i = 0; i < NUM_CUBES; i++) {
+		init.row = i;
 		init.col = i;
 		CubeFifo_Put(&cube_fifos[i], &init);
 	}
@@ -307,10 +355,12 @@ void game_init(void)
 	// LCD is initially free
 	OS_InitSemaphore(&LCDFree, 1);
 	OS_InitSemaphore(&pos_free, 1);
-	OS_InitSemaphore(&game_over_done, 3);
+	OS_InitSemaphore(&game_over_done, 7);
 	OS_InitSemaphore(&crosshair_render_done, 0);
 	OS_InitSemaphore(&gutter_render_done, 0);
-	OS_InitSemaphore(&cube_render_done, 0);
+	for (size_t i; i < NUM_CUBES; i++) {
+		OS_InitSemaphore(&cube_render_done[i], 0);
+	}
 
 	// score = 0;
 	for (size_t i = 0; i < ARR_SIZE(lifetimes); i++) {
@@ -322,7 +372,11 @@ void game_init(void)
 
 	OS_AddThread(&fthread_crosshair_render, 128, 4);
 	OS_AddThread(&fthread_gutter_render, 128, 4);
-	OS_AddThread(&fthread_cube_render, 128, 4);
+	OS_AddThread(&fthread_cube_render0, 128, 4);
+	OS_AddThread(&fthread_cube_render1, 128, 4);
+	OS_AddThread(&fthread_cube_render2, 128, 4);
+	OS_AddThread(&fthread_cube_render3, 128, 4);
+	OS_AddThread(&fthread_cube_render4, 128, 4);
 }
 
 //******************* Main Function**********

@@ -79,23 +79,24 @@ CubeFifo cube_fifos[NUM_CUBES];
 void game_init(void);
 void fthread_game_over(void);
 
-// bool cube_hit(uint8_t crosshair_x, uint8_t crosshair_y, size_t index)
-// {
-// 	uint8_t cube_x, cube_y;
-// 	cube_x = cube_col_to_x(cube_col[index]);
-// 	cube_y = cube_row_to_y(cube_row[index]);
-//
-// 	return (utils_inclusive_range(crosshair_x, cube_x, cube_x + 20) &&
-// 		(utils_inclusive_range(crosshair_y + CROSSHAIR_ARM_LEN, cube_y,
-// 				       cube_y + 20) ||
-// 		 utils_inclusive_range(crosshair_y - CROSSHAIR_ARM_LEN, cube_y,
-// 				       cube_y + 20))) ||
-// 	       (utils_inclusive_range(crosshair_y, cube_y, cube_y + 20) &&
-// 		(utils_inclusive_range(crosshair_x + CROSSHAIR_ARM_LEN, cube_x,
-// 				       cube_x + 20) ||
-// 		 utils_inclusive_range(crosshair_x - CROSSHAIR_ARM_LEN, cube_x,
-// 				       cube_x + 20)));
-// }
+internal inline bool cube_hit(uint8_t crosshair_x, uint8_t crosshair_y,
+			      size_t index)
+{
+	uint8_t cube_x, cube_y;
+	cube_x = cube_col_to_x(prev_cube_col[index]);
+	cube_y = cube_row_to_y(prev_cube_row[index]);
+
+	return (utils_inclusive_range(crosshair_x, cube_x, cube_x + 20) &&
+		(utils_inclusive_range(crosshair_y + CROSSHAIR_ARM_LEN, cube_y,
+				       cube_y + 20) ||
+		 utils_inclusive_range(crosshair_y - CROSSHAIR_ARM_LEN, cube_y,
+				       cube_y + 20))) ||
+	       (utils_inclusive_range(crosshair_y, cube_y, cube_y + 20) &&
+		(utils_inclusive_range(crosshair_x + CROSSHAIR_ARM_LEN, cube_x,
+				       cube_x + 20) ||
+		 utils_inclusive_range(crosshair_x - CROSSHAIR_ARM_LEN, cube_x,
+				       cube_x + 20)));
+}
 
 /**
  * A periodic task to update crosshair to match the current joystick input
@@ -126,6 +127,20 @@ void pthread_crosshair_update(void)
 
 	data.x = x;
 	data.y = y;
+
+	for (size_t i = 0; i < NUM_CUBES; i++) {
+		if (!cube_hit_status[i]) {
+			// Making this a toggle. If a cube is hit, it has to be
+			// assigned false from somewhere else. it stays true
+			// otherwise
+			bool hit = cube_hit(x, y, i);
+			cube_hit_status[i] |= hit;
+			if (hit) {
+				OS_AddThread(&fthread_play_good_sound, 128, 4);
+				OS_Suspend();
+			}
+		}
+	}
 
 	JsFifo_Put(data);
 }
@@ -189,9 +204,8 @@ void fthread_gutter_render(void)
 	OS_Kill();
 }
 
-uint16_t colors[NUM_CUBES] = {
-	LCD_BLUE, LCD_GREEN, LCD_MAGENTA, LCD_ORANGE, LCD_WHITE
-};
+uint16_t colors[NUM_CUBES] = { LCD_BLUE, LCD_GREEN, LCD_MAGENTA, LCD_ORANGE,
+			       LCD_WHITE };
 
 internal inline void fthread_cube_render_(size_t index)
 {
@@ -203,7 +217,12 @@ internal inline void fthread_cube_render_(size_t index)
 	    prev_cube_col[index] != currUpdate.col) {
 		cube_render(prev_cube_row[index], prev_cube_col[index],
 			    LCD_BLACK);
-		cube_render(currUpdate.row, currUpdate.col, colors[index]);
+		if (cube_hit_status[index]) {
+			cube_render(currUpdate.row, currUpdate.col, LCD_RED);
+		} else {
+			cube_render(currUpdate.row, currUpdate.col,
+				    colors[index]);
+		}
 		prev_cube_row[index] = currUpdate.row;
 		prev_cube_col[index] = currUpdate.col;
 	}
@@ -263,7 +282,7 @@ void fthread_game_over(void)
 {
 	char buffer[19];
 	OS_AddThread(&fthread_play_lose_sound, 128, 2);
-	
+
 	// Wait for render to be killed.
 	OS_bWait(&crosshair_render_done);
 	OS_bWait(&gutter_render_done);
@@ -352,11 +371,12 @@ void game_init(void)
 	JsFifo_Init();
 	for (size_t i = 0; i < NUM_CUBES; i++) {
 		CubeFifo_Init(&cube_fifos[i]);
-	}
-	for (size_t i = 0; i < NUM_CUBES; i++) {
 		init.row = i;
 		init.col = i;
 		CubeFifo_Put(&cube_fifos[i], &init);
+		OS_InitSemaphore(&cube_render_done[i], 0);
+		lifetimes[i] = 9;
+		cube_hit_status[i] = false;
 	}
 
 	BSP_Joystick_Input(&origin[0], &origin[1], &select); // Reset joystick
@@ -367,15 +387,10 @@ void game_init(void)
 	OS_InitSemaphore(&game_over_done, 7);
 	OS_InitSemaphore(&crosshair_render_done, 0);
 	OS_InitSemaphore(&gutter_render_done, 0);
-	for (size_t i; i < NUM_CUBES; i++) {
-		OS_InitSemaphore(&cube_render_done[i], 0);
-	}
+
 	OS_InitSemaphore(&background_song_done, 0);
 
 	// score = 0;
-	for (size_t i = 0; i < ARR_SIZE(lifetimes); i++) {
-		lifetimes[i] = 9;
-	}
 	// hearts = 5;
 	x = GAME_WIDTH / 2 - 1;
 	y = GAME_HEIGHT / 2 - 1;
@@ -393,7 +408,7 @@ void game_init(void)
 //******************* Main Function**********
 #if WHICH_MAIN == gameMain
 int main(void)
- {
+{
 	OS_Init(); // initialize, disable interrupts
 	Sound_Init();
 	UART_Init();

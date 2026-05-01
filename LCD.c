@@ -1,14 +1,3 @@
-#include <stdint.h>
-#include "LCD.h"
-#include "os.h"
-#include "tm4c123gh6pm.h"
-
-void DisableInterrupts(void); // Disable interrupts
-void EnableInterrupts(void); // Enable interrupts
-long StartCritical(void); // previous I bit, disable interrupts
-void EndCritical(long sr); // restore I bit to previous value
-void WaitForInterrupt(void); // low power mode
-
 // This section is based on ST7735.c, which itself is based
 // on example code originally from Adafruit.  Some sections
 // such as the font table and initialization functions were
@@ -31,6 +20,18 @@ void WaitForInterrupt(void); // low power mode
   Written by Limor Fried/Ladyada for Adafruit Industries.
   MIT license, all text above must be included in any redistribution
  ****************************************************/
+#include "LCD.h"
+
+#include <stddef.h>
+#include <stdint.h>
+#include <stdbool.h>
+
+#include "os.h"
+#include "tm4c123gh6pm.h"
+#include "game.h"
+#include "dbk_types.h"
+#include <string.h>
+
 // some flags for ST7735_InitR()
 enum initRFlags { none, INITR_GREENTAB, INITR_REDTAB, INITR_BLACKTAB };
 
@@ -597,11 +598,11 @@ void static commonInit(const uint8_t *cmdList)
 	}; // allow time for clocks to stabilize
 	GPIO_PORTF_LOCK_R = 0x4C4F434B; // 2a) unlock GPIO Port F
 	GPIO_PORTF_CR_R = 0x1F; // allow changes to PF4-0
-		// 2b) no need to unlock PF4, PB7, PB4, or PA4
+	// 2b) no need to unlock PF4, PB7, PB4, or PA4
 	GPIO_PORTF_AMSEL_R &= ~0x11; // 3a) disable analog on PF4,0
 	GPIO_PORTB_AMSEL_R &= ~0x90; // 3b) disable analog on PB7,4
 	GPIO_PORTA_AMSEL_R &= ~0x10; // 3c) disable analog on PA4
-		// 4a) configure PF4,0 as GPIO
+	// 4a) configure PF4,0 as GPIO
 	GPIO_PORTF_PCTL_R = (GPIO_PORTF_PCTL_R & 0xFFF0FFF0) + 0x00000000;
 	// 4b) configure PB7,4 as SSI
 	GPIO_PORTB_PCTL_R = (GPIO_PORTB_PCTL_R & 0x0FF0FFFF) + 0x20020000;
@@ -632,7 +633,7 @@ void static commonInit(const uint8_t *cmdList)
 	};
 	SSI2_CR1_R &= ~SSI_CR1_SSE; // disable SSI
 	SSI2_CR1_R &= ~SSI_CR1_MS; // master mode
-		// configure for clock from source PIOSC for baud clock source
+	// configure for clock from source PIOSC for baud clock source
 	SSI2_CC_R = (SSI2_CC_R & ~SSI_CC_CS_M) + SSI_CC_CS_PIOSC;
 	// clock divider for 4 MHz SSIClk (16 MHz PIOSC/4)
 	// PIOSC/(CPSDVSR*(1+SCR))
@@ -1013,8 +1014,8 @@ void BSP_LCD_DrawCharS(int16_t x, int16_t y, char c, int16_t textColor,
 //        bgColor   16-bit color of the background
 //        size      number of pixels per character pixel (e.g. size==2 prints each pixel of font as 2x2 square)
 // Output: none
-void BSP_LCD_DrawChar(int16_t x, int16_t y, char c, int16_t textColor,
-		      int16_t bgColor, uint8_t size)
+void BSP_LCD_DrawChar(uint16_t x, uint16_t y, char c, uint16_t textColor,
+		      uint16_t bgColor, uint8_t size)
 {
 	uint8_t line; // horizontal row of pixels of character
 	int32_t col, row, i, j; // loop indices
@@ -1064,14 +1065,14 @@ void BSP_LCD_DrawChar(int16_t x, int16_t y, char c, int16_t textColor,
 //        textColor 16-bit color of the characters
 // bgColor is Black and size is 1
 // Output: number of characters printed
-uint32_t BSP_LCD_DrawString(uint16_t x, uint16_t y, char *pt, int16_t textColor)
+uint32_t BSP_LCD_DrawString(uint16_t x, uint16_t y, char *pt, int16_t textColor,
+			    int16_t bgColor)
 {
 	uint32_t count = 0;
 	if (y > 12)
 		return 0;
 	while (*pt) {
-		BSP_LCD_DrawChar(x * 6, y * 10, *pt, textColor, ST7735_BLACK,
-				 1);
+		BSP_LCD_DrawChar(x * 6, y * 10, *pt, textColor, bgColor, 1);
 		pt++;
 		x = x + 1;
 		if (x > 20)
@@ -1214,13 +1215,13 @@ void BSP_LCD_SetCursor(uint32_t newX, uint32_t newY)
 //        textColor 16-bit color of the numbers
 // Output: none
 // Variable format 1-10 digits with no space before or after
-void BSP_LCD_OutUDec(uint32_t n, int16_t textColor)
+void BSP_LCD_OutUDec(uint32_t n, int16_t textColor, int16_t bgColor)
 {
 	StTextColor = textColor;
 	Messageindex = 0;
 	fillmessage(n);
 	Message[Messageindex] = 0; // terminate
-	BSP_LCD_DrawString(StX, StY, Message, textColor);
+	BSP_LCD_DrawString(StX, StY, Message, textColor, bgColor);
 	StX = StX + Messageindex;
 	if (StX > 20) {
 		StX = 20;
@@ -1236,12 +1237,12 @@ void BSP_LCD_OutUDec(uint32_t n, int16_t textColor)
 //        textColor 16-bit color of the numbers
 // Output: none
 // Fixed format 4 digits with no space before or after
-void BSP_LCD_OutUDec4(uint32_t n, int16_t textColor)
+void BSP_LCD_OutUDec4(uint32_t n, int16_t textColor, int16_t bgColor)
 {
 	Messageindex = 0;
 	fillmessage4(n);
 	Message[Messageindex] = 0; // terminate
-	BSP_LCD_DrawString(StX, StY, Message, textColor);
+	BSP_LCD_DrawString(StX, StY, Message, textColor, bgColor);
 	StX = StX + Messageindex;
 	if (StX > 20) {
 		StX = 20;
@@ -1257,12 +1258,12 @@ void BSP_LCD_OutUDec4(uint32_t n, int16_t textColor)
 //        textColor 16-bit color of the numbers
 // Output: none
 // Fixed format 5 digits with no space before or after
-void BSP_LCD_OutUDec5(uint32_t n, int16_t textColor)
+void BSP_LCD_OutUDec5(uint32_t n, int16_t textColor, int16_t bgColor)
 {
 	Messageindex = 0;
 	fillmessage5(n);
 	Message[Messageindex] = 0; // terminate
-	BSP_LCD_DrawString(StX, StY, Message, textColor);
+	BSP_LCD_DrawString(StX, StY, Message, textColor, bgColor);
 	StX = StX + Messageindex;
 	if (StX > 20) {
 		StX = 20;
@@ -1279,10 +1280,10 @@ void BSP_LCD_OutUDec5(uint32_t n, int16_t textColor)
 //        textColor 16-bit color of the numbers
 // Output: none
 // Fixed format 4 characters with no space before or after
-void BSP_LCD_OutUFix2_1(uint32_t n, int16_t textColor)
+void BSP_LCD_OutUFix2_1(uint32_t n, int16_t textColor, int16_t bgColor)
 {
 	fillmessage2_1(n);
-	BSP_LCD_DrawString(StX, StY, Message, textColor);
+	BSP_LCD_DrawString(StX, StY, Message, textColor, bgColor);
 	StX = StX + 4;
 	if (StX > 20) {
 		StX = 20;
@@ -1298,10 +1299,10 @@ void BSP_LCD_OutUFix2_1(uint32_t n, int16_t textColor)
 //        textColor 16-bit color of the numbers
 // Output: none
 // Fixed format 3 characters with comma after
-void BSP_LCD_OutUHex2(uint32_t n, int16_t textColor)
+void BSP_LCD_OutUHex2(uint32_t n, int16_t textColor, int16_t bgColor)
 {
 	fillmessage2_Hex(n);
-	BSP_LCD_DrawString(StX, StY, Message, textColor);
+	BSP_LCD_DrawString(StX, StY, Message, textColor, bgColor);
 	StX = StX + 3;
 	if (StX > 20) {
 		StX = 20;
@@ -1387,7 +1388,7 @@ void BSP_LCD_Drawaxes(uint16_t axisColor, uint16_t bgColor, char *xLabel,
 //        color1 16-bit color for the point, which can be produced by BSP_LCD_Color565()
 // Output: none
 // Assumes: BSP_LCD_Init() and BSP_LCD_Drawaxes() have been called
-void BSP_LCD_PlotPoint(int32_t data1, uint16_t color1)
+void BSP_LCD_PlotPoint(int32_t data1, uint16_t color1, int16_t bgColor)
 {
 	data1 = ((data1 - Ymin) * 100) / Yrange;
 	if (data1 > 98) {
@@ -1435,14 +1436,142 @@ void BSP_LCD_OutputInit(void)
 //  				value		16-bit number in unsigned decimal format
 // outputs: none
 void BSP_LCD_Message(int device, int line, int col, char *string,
-		     unsigned int value)
+		     unsigned int value, int16_t bgColor)
 {
 	uint16_t StringVPosition, DecimalHPosition;
 	StringVPosition = device * 7 + line;
 	DecimalHPosition = col + BSP_LCD_DrawString(col, StringVPosition,
-						    string, LCD_WHITE);
+						    string, LCD_WHITE, bgColor);
 	BSP_LCD_SetCursor(DecimalHPosition, StringVPosition);
-	BSP_LCD_OutUDec4(value, LCD_WHITE);
+	BSP_LCD_OutUDec4(value, LCD_WHITE, bgColor);
+}
+
+internal inline uint16_t gui_row_to_y_(const uint8_t row)
+{
+	return row * LINE_HEIGHT;
+}
+
+internal inline uint16_t gui_col_to_x_(const uint8_t col)
+{
+	return (col * FONT_WIDTH) + 1;
+}
+
+internal inline bool gui_check_bounds_(const uint8_t row, const uint8_t col)
+{
+	return (row <= GUI_ROW_MAX) && (col <= GUI_COL_MAX);
+}
+
+/**
+ * Print a string onto the LCD. Illegal bounds results in NOP.
+ *
+ * @param row row in [GUI_ROW_MIN, GUI_ROW_MAX] which is [0, 12]
+ * @param col col in [GUI_COL_MIN, GUI_COL_MAX] which is [0, 20]
+ * @param string  String to be print. Ensure null termination.
+ * @param text_color  RGB565 text color
+ * @param bg_color RGB565 background color
+*/
+void gui_print_string_(const uint8_t row, uint8_t col, char *string,
+		       const uint16_t text_color, const uint16_t bg_color)
+{
+	while (*string) {
+		if (!gui_check_bounds_(row, col))
+			return;
+		BSP_LCD_DrawChar(gui_col_to_x_(col), gui_row_to_y_(row),
+				 *string, text_color, bg_color,
+				 GUI_PIXEL_SCALING_FACTOR);
+		col++;
+		string++;
+	}
+}
+
+internal inline uint8_t center_col_(const size_t len)
+{
+	// GUI_COL_MAX+1 is the maximum number of chars we can print
+	if (len > GUI_COL_MAX + 1) {
+		return 0;
+	}
+	/*
+	 * COL--->
+	 * |0 1 2 3 4 5 6 7 8 9 ... 20|
+	 * | offset + len + offset    |
+	 *
+	 * 2*offset + len == GUI_COL_MAX + 1
+	 * offset = (uint8_t) ((GUI_COL_MAX+1)-len)/2
+	 *
+	 * Then start printing from offset
+	 * */
+	return ((GUI_COL_MAX + 1) - len) / 2;
+}
+
+void gui_print_string_centered(const uint8_t row, char *string,
+			       const uint16_t text_color,
+			       const uint16_t bg_color)
+{
+	if (!gui_check_bounds_(row, 0)) {
+		return;
+	}
+	uint16_t col = center_col_(strlen(string));
+	gui_print_string_(row, col, string, text_color, bg_color);
+}
+
+/**
+ * Print a string to last line
+ *
+ * @param string
+ * @param text_color
+ * @param bg_color
+ */
+void gutter_print_string(char *string, uint16_t text_color, uint16_t bg_color)
+{
+	gui_print_string_(GUI_ROW_MAX, 0, string, text_color, bg_color);
+	return;
+}
+
+/**
+ * Print a string to last line
+ *
+ * @param string
+ * @param text_color
+ * @param bg_color
+ */
+void gutter_print_string_centered(char *string, uint16_t text_color,
+				  uint16_t bg_color)
+{
+	gui_print_string_centered(GUI_ROW_MAX, string, text_color, bg_color);
+	return;
+}
+
+void gutter_fill_screen(uint16_t bg_color)
+{
+	BSP_LCD_FillRect(0, gui_row_to_y_(GUI_ROW_MAX), ST7735_TFTWIDTH,
+			 FONT_HEIGHT, bg_color);
+}
+
+uint8_t cube_row_to_y(const uint8_t row)
+{
+	return row * 20;
+}
+
+uint8_t cube_col_to_x(const uint8_t col)
+{
+	return (col * 20) + 4;
+}
+
+void cube_render(const uint8_t row, const uint8_t col, uint16_t color)
+{
+	BSP_LCD_FillRect(cube_col_to_x(col), cube_row_to_y(row), 20, 20, color);
+}
+
+void cube_print_lifetime(const uint8_t row, const uint8_t col,
+			 const uint8_t num, const uint16_t text_color,
+			 const uint16_t bg_color)
+{
+	if (num > 9) {
+		return;
+	}
+	BSP_LCD_DrawChar(cube_col_to_x(col) + 7, cube_row_to_y(row) + 6,
+			 num + '0', text_color, bg_color,
+			 GUI_PIXEL_SCALING_FACTOR);
 }
 
 //------------BSP_LCD_DrawCrosshaire-------------------
@@ -1453,6 +1582,8 @@ void BSP_LCD_Message(int device, int line, int col, char *string,
 // outputs: none
 void BSP_LCD_DrawCrosshair(int16_t x, int16_t y, int16_t color)
 {
-	BSP_LCD_DrawFastVLine(x, y - 4, 9, color);
-	BSP_LCD_DrawFastHLine(x - 4, y, 9, color);
+	BSP_LCD_DrawFastVLine(x, y - CROSSHAIR_ARM_LEN, CROSSHAIR_TOTAL_LEN,
+			      color);
+	BSP_LCD_DrawFastHLine(x - CROSSHAIR_ARM_LEN, y, CROSSHAIR_TOTAL_LEN,
+			      color);
 }

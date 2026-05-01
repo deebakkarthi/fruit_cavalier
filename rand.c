@@ -4,10 +4,11 @@
 // Team Epsilon 4/21/2026
 
 #include <stdint.h>
-#include "rand.h"
-#include "os.h"
+
 #include "config.h"
 #include "game.h"
+#include "os.h"
+#include "rand.h"
 
 // Macros
 

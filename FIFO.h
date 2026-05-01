@@ -28,8 +28,7 @@
 #ifndef __FIFO_H__
 #define __FIFO_H__
 
-long StartCritical(void); // previous I bit, disable interrupts
-void EndCritical(long sr); // restore I bit to previous value
+#include <stdint.h>
 
 // Two-pointer implementation of the receive FIFO
 // can hold 0 to RXFIFOSIZE-1 elements
@@ -49,6 +48,9 @@ int JsFifo_Put(jsDataType data);
 // remove element from front of pointer FIFO
 // return RXFIFOSUCCESS if successful
 int JsFifo_Get(jsDataType *datapt);
+// check element from front of pointer FIFO
+// return RXFIFOSUCCESS if successful
+int JsFifo_Peek(jsDataType *datapt);
 // number of elements in pointer FIFO
 // 0 to RXFIFOSIZE-1
 uint32_t JsFifo_Size(void);

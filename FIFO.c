@@ -21,6 +21,7 @@
  */
 
 #include <stdint.h>
+
 #include "FIFO.h"
 #include "os.h"
 
@@ -53,7 +54,9 @@ int JsFifo_Put(jsDataType data)
 	if (nextPutPt == JsGetPt) {
 		return (JSFIFOFAIL); // Failed, fifo full
 	} else {
-		*(JsPutPt) = data; // Put
+		// *(JsPutPt) = data; // Put
+		JsPutPt->x = data.x;
+		JsPutPt->y = data.y;
 		JsPutPt = nextPutPt; // Success, update
 		OS_Signal(&JsFifoAvailable);
 		return (JSFIFOSUCCESS);
@@ -64,10 +67,22 @@ int JsFifo_Put(jsDataType data)
 int JsFifo_Get(jsDataType *datapt)
 {
 	OS_Wait(&JsFifoAvailable);
-	*datapt = *(JsGetPt++);
+	// *datapt = *(JsGetPt++);
+	datapt->x = JsGetPt->x;
+	datapt->y = JsGetPt->y;
+	JsGetPt++;
 	if (JsGetPt == &JsFifo[JSFIFOSIZE]) {
 		JsGetPt = &JsFifo[0]; // wrap
 	}
+	return (JSFIFOSUCCESS);
+}
+// check element from front of pointer FIFO
+// return RXFIFOSUCCESS if successful
+int JsFifo_Front(jsDataType *datapt)
+{
+	OS_Wait(&JsFifoAvailable);
+	*datapt = *(JsGetPt);
+	OS_Signal(&JsFifoAvailable); // Did not consume
 	return (JSFIFOSUCCESS);
 }
 // number of elements in pointer FIFO

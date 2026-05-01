@@ -1,3 +1,5 @@
+#include <stdint.h>
+
 //color constants                  red  grn  blu
 #define LCD_BLACK 0x0000 //   0,   0,   0
 #define LCD_BLUE 0x001F //   0,   0, 255
@@ -11,6 +13,8 @@
 #define LCD_YELLOW 0xFFE0 // 255, 255,   0
 #define LCD_WHITE 0xFFFF // 255, 255, 255
 #define LCD_GREY 0x8410 // 128, 128,
+
+#define GUTTER_NUM_LINES 2
 
 // ------------BSP_LCD_Init------------
 // Initialize the SPI and GPIO, which correspond with
@@ -142,8 +146,8 @@ void BSP_LCD_DrawCharS(int16_t x, int16_t y, char c, int16_t textColor,
 //        bgColor   16-bit color of the background
 //        size      number of pixels per character pixel (e.g. size==2 prints each pixel of font as 2x2 square)
 // Output: none
-void BSP_LCD_DrawChar(int16_t x, int16_t y, char c, int16_t textColor,
-		      int16_t bgColor, uint8_t size);
+void BSP_LCD_DrawChar(uint16_t x, uint16_t y, char c, uint16_t textColor,
+		      uint16_t bgColor, uint8_t size);
 
 //------------BSP_LCD_DrawString------------
 // String draw function.
@@ -155,8 +159,8 @@ void BSP_LCD_DrawChar(int16_t x, int16_t y, char c, int16_t textColor,
 //        textColor 16-bit color of the characters
 // bgColor is Black and size is 1
 // Output: number of characters printed
-uint32_t BSP_LCD_DrawString(uint16_t x, uint16_t y, char *pt,
-			    int16_t textColor);
+uint32_t BSP_LCD_DrawString(uint16_t x, uint16_t y, char *pt, int16_t textColor,
+			    int16_t bgColor);
 
 //********BSP_LCD_SetCursor*****************
 // Move the cursor to the desired X- and Y-position.  The
@@ -175,7 +179,7 @@ void BSP_LCD_SetCursor(uint32_t newX, uint32_t newY);
 //        textColor 16-bit color of the numbers
 // Output: none
 // Variable format 1-10 digits with no space before or after
-void BSP_LCD_OutUDec(uint32_t n, int16_t textColor);
+void BSP_LCD_OutUDec(uint32_t n, int16_t textColor, int16_t bgColor);
 
 //-----------------------BSP_LCD_OutUDec4-----------------------
 // Output a 32-bit number in unsigned 4-digit decimal format
@@ -184,7 +188,7 @@ void BSP_LCD_OutUDec(uint32_t n, int16_t textColor);
 //        textColor 16-bit color of the numbers
 // Output: none
 // Fixed format 4 digits with no space before or after
-void BSP_LCD_OutUDec4(uint32_t n, int16_t textColor);
+void BSP_LCD_OutUDec4(uint32_t n, int16_t textColor, int16_t bgColor);
 
 //-----------------------BSP_LCD_OutUDec5-----------------------
 // Output a 32-bit number in unsigned 5-digit decimal format
@@ -193,7 +197,7 @@ void BSP_LCD_OutUDec4(uint32_t n, int16_t textColor);
 //        textColor 16-bit color of the numbers
 // Output: none
 // Fixed format 5 digits with no space before or after
-void BSP_LCD_OutUDec5(uint32_t n, int16_t textColor);
+void BSP_LCD_OutUDec5(uint32_t n, int16_t textColor, int16_t bgColor);
 
 //-----------------------BSP_LCD_OutUFix2_1-----------------------
 // Output a 32-bit number in unsigned 3-digit fixed point, 0.1 resolution
@@ -203,7 +207,7 @@ void BSP_LCD_OutUDec5(uint32_t n, int16_t textColor);
 //        textColor 16-bit color of the numbers
 // Output: none
 // Fixed format 4 characters with no space before or after
-void BSP_LCD_OutUFix2_1(uint32_t n, int16_t textColor);
+void BSP_LCD_OutUFix2_1(uint32_t n, int16_t textColor, int16_t bgColor);
 
 //-----------------------BSP_LCD_OutUHex2-----------------------
 // Output a 32-bit number in unsigned 2-digit hexadecimal format
@@ -213,7 +217,7 @@ void BSP_LCD_OutUFix2_1(uint32_t n, int16_t textColor);
 //        textColor 16-bit color of the numbers
 // Output: none
 // Fixed format 3 characters with comma after
-void BSP_LCD_OutUHex2(uint32_t n, int16_t textColor);
+void BSP_LCD_OutUHex2(uint32_t n, int16_t textColor, int16_t bgColor);
 
 // ------------BSP_LCD_Drawaxes------------
 // Set up the axes, labels, and other variables to
@@ -246,7 +250,9 @@ void BSP_LCD_Drawaxes(uint16_t axisColor, uint16_t bgColor, char *xLabel,
 //        color1 16-bit color for the point, which can be produced by BSP_LCD_Color565()
 // Output: none
 // Assumes: BSP_LCD_Init() and BSP_LCD_Drawaxes() have been called
-void BSP_LCD_PlotPoint(int32_t data1, uint16_t color1);
+void BSP_LCD_PlotPoint(int32_t data1, uint16_t color1, int16_t bgColor);
+
+void BSP_LCD_OutputInit(void);
 
 // ------------BSP_LCD_PlotIncrement------------
 // Increment the plot between subsequent calls to
@@ -262,15 +268,12 @@ void BSP_LCD_PlotIncrement(void);
 // an interface to output a string
 // inputs: 	device	specifies top(0) or bottom(1)
 //					line 		specifies line number (0-5)
-//                  col         specifies column number (0-20)
+//                  col     specifies column number (0-20)
 // 					string	pointer to NULL-terminated ASCII string
 //  				value		16-bit number in unsigned decimal format
 // outputs: none
 void BSP_LCD_Message(int device, int line, int col, char *string,
-		     unsigned int value);
-
-// Initial LCD in OS
-void BSP_LCD_OutputInit(void);
+		     unsigned int value, int16_t bgColor);
 
 //------------BSP_LCD_DrawCrosshaire-------------------
 // Draw a crosshair at the given coordinates
@@ -279,3 +282,24 @@ void BSP_LCD_OutputInit(void);
 //					y 			specifies line number (0-5)
 // outputs: none
 void BSP_LCD_DrawCrosshair(int16_t x, int16_t y, int16_t bgColor);
+
+void gui_print_string_(uint8_t row, uint8_t col, char *string,
+		       uint16_t text_color, uint16_t bg_color);
+
+void gui_print_string_centered(const uint8_t row, char *string,
+			       const uint16_t text_color,
+			       const uint16_t bg_color);
+
+uint8_t cube_col_to_x(const uint8_t col);
+uint8_t cube_row_to_y(const uint8_t col);
+void cube_render(const uint8_t row, const uint8_t col, uint16_t color);
+
+void gutter_print_string(char *string, uint16_t text_color, uint16_t bg_color);
+
+void gutter_print_string_centered(char *string, uint16_t text_color,
+				  uint16_t bg_color);
+
+void gutter_fill_screen(uint16_t bg_color);
+void cube_print_lifetime(const uint8_t row, const uint8_t col,
+			 const uint8_t num, const uint16_t text_color,
+			 const uint16_t bg_color);

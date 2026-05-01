@@ -28,8 +28,9 @@
 // U0Rx (VCP receive) connected to PA0
 // U0Tx (VCP transmit) connected to PA1
 #include <stdint.h>
-#include "tm4c123gh6pm.h"
 
+#include "tm4c123gh6pm.h"
+#include "os.h"
 #include "UART_FIFO.h"
 #include "UART.h"
 
@@ -45,27 +46,22 @@
 #define UART_IFLS_TX1_8 0x00000000 // TX FIFO <= 1/8 full
 #define UART_IM_RTIM \
 	0x00000040 // UART Receive Time-Out Interrupt \
-		// Mask
+// Mask
 #define UART_IM_TXIM 0x00000020 // UART Transmit Interrupt Mask
 #define UART_IM_RXIM 0x00000010 // UART Receive Interrupt Mask
 #define UART_RIS_RTRIS \
 	0x00000040 // UART Receive Time-Out Raw \
-		// Interrupt Status
+// Interrupt Status
 #define UART_RIS_TXRIS \
 	0x00000020 // UART Transmit Raw Interrupt \
-		// Status
+// Status
 #define UART_RIS_RXRIS \
 	0x00000010 // UART Receive Raw Interrupt \
-		// Status
+// Status
 #define UART_ICR_RTIC 0x00000040 // Receive Time-Out Interrupt Clear
 #define UART_ICR_TXIC 0x00000020 // Transmit Interrupt Clear
 #define UART_ICR_RXIC 0x00000010 // Receive Interrupt Clear
 
-void DisableInterrupts(void); // Disable interrupts
-void EnableInterrupts(void); // Enable interrupts
-long StartCritical(void); // previous I bit, disable interrupts
-void EndCritical(long sr); // restore I bit to previous value
-void WaitForInterrupt(void); // low power mode
 #define FIFOSIZE 16 // size of the FIFOs (must be power of 2)
 #define FIFOSUCCESS 1 // return value on success
 #define FIFOFAIL \
@@ -87,21 +83,21 @@ void UART_Init(void)
 	UART0_IBRD_R =
 		43; // IBRD = int(80,000,000 / (16 * 115,200)) = int(43.4028)
 	UART0_FBRD_R = 26; // FBRD = int(0.4028 * 64 + 0.5) = 26
-		// 8 bit word length (no parity bits, one stop bit, FIFOs)
+	// 8 bit word length (no parity bits, one stop bit, FIFOs)
 	UART0_LCRH_R = (UART_LCRH_WLEN_8 | UART_LCRH_FEN);
 	UART0_IFLS_R &= ~0x3F; // clear TX and RX interrupt FIFO level fields
-		// configure interrupt for TX FIFO <= 1/8 full
-		// configure interrupt for RX FIFO >= 1/8 full
+	// configure interrupt for TX FIFO <= 1/8 full
+	// configure interrupt for RX FIFO >= 1/8 full
 	UART0_IFLS_R += (UART_IFLS_TX1_8 | UART_IFLS_RX1_8);
 	// enable TX and RX FIFO interrupts and RX time-out interrupt
 	UART0_IM_R |= (UART_IM_RXIM | UART_IM_TXIM | UART_IM_RTIM);
 	UART0_CTL_R |= UART_CTL_UARTEN; // enable UART
 	GPIO_PORTA_AFSEL_R |= 0x03; // enable alt funct on PA1-0
 	GPIO_PORTA_DEN_R |= 0x03; // enable digital I/O on PA1-0
-		// configure PA1-0 as UART
+	// configure PA1-0 as UART
 	GPIO_PORTA_PCTL_R = (GPIO_PORTA_PCTL_R & 0xFFFFFF00) + 0x00000011;
 	GPIO_PORTA_AMSEL_R = 0; // disable analog functionality on PA
-		// UART0=priority 2
+	// UART0=priority 2
 	NVIC_PRI1_R = (NVIC_PRI1_R & 0xFFFF00FF) | 0x00008000; // bits 13-15
 	NVIC_EN0_R = NVIC_EN0_INT5; // enable interrupt 5 in NVIC
 }
@@ -337,7 +333,7 @@ void UART_InString(char *bufPt, uint16_t max)
 // Output a CR,LF to UART to go to a new line
 // Input: none
 // Output: none
-void OutCRLF(void)
+void UART_OutCRLF(void)
 {
 	UART_OutChar(CR);
 	UART_OutChar(LF);

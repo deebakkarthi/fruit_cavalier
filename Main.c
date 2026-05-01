@@ -79,23 +79,24 @@ CubeFifo cube_fifos[NUM_CUBES];
 void game_init(void);
 void fthread_game_over(void);
 
-// bool cube_hit(uint8_t crosshair_x, uint8_t crosshair_y, size_t index)
-// {
-// 	uint8_t cube_x, cube_y;
-// 	cube_x = cube_col_to_x(cube_col[index]);
-// 	cube_y = cube_row_to_y(cube_row[index]);
-//
-// 	return (utils_inclusive_range(crosshair_x, cube_x, cube_x + 20) &&
-// 		(utils_inclusive_range(crosshair_y + CROSSHAIR_ARM_LEN, cube_y,
-// 				       cube_y + 20) ||
-// 		 utils_inclusive_range(crosshair_y - CROSSHAIR_ARM_LEN, cube_y,
-// 				       cube_y + 20))) ||
-// 	       (utils_inclusive_range(crosshair_y, cube_y, cube_y + 20) &&
-// 		(utils_inclusive_range(crosshair_x + CROSSHAIR_ARM_LEN, cube_x,
-// 				       cube_x + 20) ||
-// 		 utils_inclusive_range(crosshair_x - CROSSHAIR_ARM_LEN, cube_x,
-// 				       cube_x + 20)));
-// }
+internal inline bool cube_hit(uint8_t crosshair_x, uint8_t crosshair_y,
+			      size_t index)
+{
+	uint8_t cube_x, cube_y;
+	cube_x = cube_col_to_x(prev_cube_col[index]);
+	cube_y = cube_row_to_y(prev_cube_row[index]);
+
+	return (utils_inclusive_range(crosshair_x, cube_x, cube_x + 20) &&
+		(utils_inclusive_range(crosshair_y + CROSSHAIR_ARM_LEN, cube_y,
+				       cube_y + 20) ||
+		 utils_inclusive_range(crosshair_y - CROSSHAIR_ARM_LEN, cube_y,
+				       cube_y + 20))) ||
+	       (utils_inclusive_range(crosshair_y, cube_y, cube_y + 20) &&
+		(utils_inclusive_range(crosshair_x + CROSSHAIR_ARM_LEN, cube_x,
+				       cube_x + 20) ||
+		 utils_inclusive_range(crosshair_x - CROSSHAIR_ARM_LEN, cube_x,
+				       cube_x + 20)));
+}
 
 /**
  * A periodic task to update crosshair to match the current joystick input
@@ -126,6 +127,20 @@ void pthread_crosshair_update(void)
 
 	data.x = x;
 	data.y = y;
+
+	for (size_t i = 0; i < NUM_CUBES; i++) {
+		if (!cube_hit_status[i]) {
+			// Making this a toggle. If a cube is hit, it has to be
+			// assigned false from somewhere else. it stays true
+			// otherwise
+			bool hit = cube_hit(x, y, i);
+			cube_hit_status[i] |= hit;
+			if (hit) {
+				OS_AddThread(&fthread_play_good_sound, 128, 4);
+				OS_Suspend();
+			}
+		}
+	}
 
 	JsFifo_Put(data);
 }
@@ -202,7 +217,12 @@ internal inline void fthread_cube_render_(size_t index)
 	    prev_cube_col[index] != currUpdate.col) {
 		cube_render(prev_cube_row[index], prev_cube_col[index],
 			    LCD_BLACK);
-		cube_render(currUpdate.row, currUpdate.col, colors[index]);
+		if (cube_hit_status[index]) {
+			cube_render(currUpdate.row, currUpdate.col, LCD_RED);
+		} else {
+			cube_render(currUpdate.row, currUpdate.col,
+				    colors[index]);
+		}
 		prev_cube_row[index] = currUpdate.row;
 		prev_cube_col[index] = currUpdate.col;
 	}
@@ -356,6 +376,7 @@ void game_init(void)
 		CubeFifo_Put(&cube_fifos[i], &init);
 		OS_InitSemaphore(&cube_render_done[i], 0);
 		lifetimes[i] = 9;
+		cube_hit_status[i] = false;
 	}
 
 	BSP_Joystick_Input(&origin[0], &origin[1], &select); // Reset joystick

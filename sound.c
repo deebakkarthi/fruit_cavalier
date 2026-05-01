@@ -188,7 +188,10 @@ int oscillaiton_period = 60;
 void fthread_play_good_sound(void)
 {
 	OS_bWait(&buzzerFree);
-	Sound_Play_Effect((soundEffect *)&goodSoundEffect);
+	if (running)
+	{
+		Sound_Play_Effect((soundEffect *)&goodSoundEffect);
+	}
 	OS_bSignal(&buzzerFree);
 	OS_Kill();
 }
@@ -196,7 +199,10 @@ void fthread_play_good_sound(void)
 void fthread_play_bad_sound(void)
 {
 	OS_bWait(&buzzerFree);
-	Sound_Play_Effect((soundEffect *)&badSoundEffect);
+	if (running)
+	{
+		Sound_Play_Effect((soundEffect *)&badSoundEffect);
+	}
 	OS_bSignal(&buzzerFree);
 	OS_Kill();
 }

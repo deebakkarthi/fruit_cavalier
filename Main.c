@@ -384,7 +384,7 @@ void pthread_cube_update(void)
 	for (size_t i = 0; i < NUM_CUBES; i++) {
 		pthread_cube_update_(i);
 	}
-	if (hearts == 0) {
+	if (hearts <= 0) {
 		running = false;
 		OS_AddThread(&fthread_game_over, 128, 4);
 	} else if (active_cubes == 0) {

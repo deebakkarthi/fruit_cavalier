@@ -22,7 +22,7 @@ static const uint32_t pitches1[] = {
 	NOTE_NONE, NOTE_GS5, NOTE_NONE, NOTE_C6, NOTE_NONE
 };
 static const uint32_t durations1[] = {
-	150, 50, 50, 200, 150
+	50, 40, 10, 100, 50
 };
 
 static const soundEffect goodSoundEffect = {

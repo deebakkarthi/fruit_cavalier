@@ -153,7 +153,7 @@ void fthread_crosshair_render(void)
 						    LCD_BLACK);
 					OS_AddThread(&fthread_play_good_sound,
 						     128, 3);
-					OS_Suspend();
+					// OS_Suspend();
 				}
 			}
 		}
@@ -224,19 +224,26 @@ void fthread_cube_render_(size_t index)
 				    colors[index]);
 			OS_bSignal(&LCDFree);
 		} else {
-			// Acquire
-			OS_Wait(&gridFree[currUpdate.row][currUpdate.col]);
+			long sr = StartCritical();
+			if (gridFree[currUpdate.row][currUpdate.col].Value ==
+			    1) {
+				gridFree[currUpdate.row][currUpdate.col].Value =
+					0;
+				EndCritical(sr);
 
-			OS_bWait(&LCDFree);
-			cube_render(currUpdate.row, currUpdate.col,
-				    colors[index]);
-			// Release
-			cube_render(prev_cube_row[index], prev_cube_col[index],
-				    LCD_RED);
-			OS_bSignal(&gridFree[row][col]);
-			prev_cube_row[index] = currUpdate.row;
-			prev_cube_col[index] = currUpdate.col;
-			OS_bSignal(&LCDFree);
+				OS_bWait(&LCDFree);
+				cube_render(currUpdate.row, currUpdate.col,
+					    colors[index]);
+				cube_render(row, col, LCD_BLACK);
+				OS_bSignal(&gridFree[row][col]);
+				OS_bSignal(&LCDFree);
+
+				prev_cube_row[index] = currUpdate.row;
+				prev_cube_col[index] = currUpdate.col;
+			} else {
+				EndCritical(sr);
+				directions[index] = Random_Direction();
+			}
 		}
 	}
 	OS_Suspend();
@@ -329,27 +336,34 @@ void fthread_game_over(void)
 void pthread_cube_update_(size_t index)
 {
 	cubeDataType update;
-	cubeDataType last;
-	update.row = prev_cube_row[index];
-	update.col = prev_cube_col[index];
-	//switch (directions[index]) {
-	//case UP: {
-	//	update.row = utils_clip(last.row - 1, 0, GRID_ROWS - 1);
-	//	break;
-	//}
-	//case DOWN: {
-	//	update.row = utils_clip(last.row + 1, 0, GRID_ROWS - 1);
-	//	break;
-	//}
-	//case RIGHT: {
-	//	update.col = utils_clip(last.col + 1, 0, GRID_ROWS - 1);
-	//	break;
-	//}
-	//case LEFT: {
-	//	update.col = utils_clip(last.col - 1, 0, GRID_ROWS - 1);
-	//	break;
-	//}
-	//}
+
+	uint8_t row = prev_cube_row[index];
+	uint8_t col = prev_cube_col[index];
+
+	update.row = utils_clip(row + 1, 0, GRID_ROWS - 1);
+	update.col = col;
+	// switch (directions[index]) {
+	// case UP: {
+	// 	update.row =
+	// 		utils_clip(prev_cube_row[index] - 1, 0, GRID_ROWS - 1);
+	// 	break;
+	// }
+	// case DOWN: {
+	// 	update.row =
+	// 		utils_clip(prev_cube_row[index] + 1, 0, GRID_ROWS - 1);
+	// 	break;
+	// }
+	// case RIGHT: {
+	// 	update.col =
+	// 		utils_clip(prev_cube_col[index] + 1, 0, GRID_COLS - 1);
+	// 	break;
+	// }
+	// case LEFT: {
+	// 	update.col =
+	// 		utils_clip(prev_cube_col[index] - 1, 0, GRID_COLS - 1);
+	// 	break;
+	// }
+	// }
 	CubeFifo_Put(&cube_fifos[index], &update);
 }
 
@@ -409,10 +423,8 @@ void game_init(void)
 		CubeFifo_Init(&cube_fifos[i]);
 
 		do {
-			// init.row = Random_Next_Range(0, GRID_ROWS);
-			// init.col = Random_Next_Range(0, GRID_COLS);
-			init.row = 0;
-			init.col = i;
+			init.row = Random_Next_Range(0, GRID_ROWS);
+			init.col = Random_Next_Range(0, GRID_COLS);
 		} while (gridFree[init.row][init.col].Value == 0);
 		// Can't call OS_Wait now as OS_Launch may not be called yet
 		OS_InitSemaphore(&gridFree[init.row][init.col], 0);

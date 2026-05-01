@@ -55,7 +55,7 @@ int CubeFifo_Put(CubeFifo *fifo, cubeDataType *data)
 		fifo->put_ptr->row = data->row;
 		fifo->put_ptr->col = data->col;
 		fifo->put_ptr = next_put_ptr; // Success, update
-		OS_bSignal(&fifo->lock);
+		OS_Signal(&fifo->lock);
 		return (CUBEFIFOSUCCESS);
 	}
 }
@@ -64,9 +64,10 @@ int CubeFifo_Put(CubeFifo *fifo, cubeDataType *data)
 // return RXFIFOSUCCESS if successful
 int CubeFifo_Get(CubeFifo *fifo, cubeDataType *datapt)
 {
-	OS_bWait(&fifo->lock);
-	// Empty
-	// *datapt = *(fifo->get_ptr++);
+	OS_Wait(&fifo->lock);
+	if (fifo->put_ptr == fifo->get_ptr) {
+		return CUBEFIFOFAIL;
+	}
 	datapt->row = fifo->get_ptr->row;
 	datapt->col = fifo->get_ptr->col;
 	fifo->get_ptr++;

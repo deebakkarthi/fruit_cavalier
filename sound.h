@@ -2,10 +2,11 @@
 // Plays sound effects
 // Team Epsilon 4/29/2026
 
-#ifndef _SOUND_H_
-#define _SOUND_H_
 
 #include <stdint.h>
+#include "tone_pitch.h"
+
+#define oscillation_period  60
 
 /*
  * Initialize the pulse width modulator (PWM)
@@ -29,4 +30,14 @@ void Sound_Set_Enabled(int enabled);
  */
 void Sound_Play_Notes(int num, uint32_t *pitches, uint32_t *durations);
 
-#endif
+/*
+ * Plays the Good Notes
+ */
+void PlayGoodSound(void);
+
+/*
+ * Play a sequence of notes for the Background Song
+ * Note: durations are in ms
+ */
+void BackgroundSong(void);
+

@@ -13,6 +13,37 @@
 #include "tone_pitch.h"
 
 Sema4Type buzzerFree;
+int playing_sound = 0;
+
+int melody[] = {
+  NOTE_GS4, NOTE_G4, NOTE_GS4, NOTE_B3, NOTE_GS4, NOTE_GS4, NOTE_FS4, NOTE_E4, NOTE_FS4, NOTE_DS4, 
+  NOTE_A4, NOTE_GS4, NOTE_A4, NOTE_FS4, NOTE_A4, NOTE_A4, NOTE_GS4, NOTE_FS4, NOTE_GS4, NOTE_E4, NOTE_B3, 
+  NOTE_GS4, NOTE_G4, NOTE_GS4, NOTE_E4, NOTE_GS4, NOTE_GS4, NOTE_FS4, NOTE_E4, NOTE_FS4, NOTE_DS4, 
+  NOTE_A4, NOTE_GS4, NOTE_A4, NOTE_FS4, NOTE_B3, NOTE_B3, NOTE_CS4, NOTE_DS4, NOTE_E4, NOTE_GS4, 
+  NOTE_E4, NOTE_GS4, NOTE_B4, NOTE_E5, NOTE_GS4, NOTE_B4, NOTE_E5, NOTE_GS5, NOTE_B4, NOTE_E5, NOTE_GS5, NOTE_B5, NOTE_GS5, 
+  NOTE_B5, NOTE_GS5, NOTE_E5, NOTE_B4, NOTE_GS5, NOTE_E5, NOTE_B4, NOTE_GS4, NOTE_GS5, NOTE_E5, NOTE_B4, NOTE_FS4, NOTE_B4, 
+  NOTE_FS4, NOTE_B4, NOTE_DS5, NOTE_FS5, NOTE_B4, NOTE_DS5, NOTE_FS5, NOTE_B5, NOTE_B4, NOTE_DS5, NOTE_FS5, NOTE_B5, NOTE_DS6, 
+  NOTE_DS6, NOTE_CS6, NOTE_B5, NOTE_A5, NOTE_DS6, NOTE_CS6, NOTE_B5, NOTE_A5, NOTE_CS6, NOTE_B5, NOTE_A5, NOTE_FS5, NOTE_E5, 
+  NOTE_E4, NOTE_GS4, NOTE_B4, NOTE_E5, NOTE_GS4, NOTE_B4, NOTE_E5, NOTE_GS5, NOTE_B4, NOTE_E5, NOTE_GS5, NOTE_B5, NOTE_GS5, 
+  NOTE_B5, NOTE_GS5, NOTE_E5, NOTE_B4, NOTE_GS5, NOTE_E5, NOTE_B4, NOTE_GS4, NOTE_E5, NOTE_B4, NOTE_GS4, NOTE_E5, NOTE_B4, 
+  NOTE_FS4, NOTE_B4, NOTE_DS5, NOTE_FS5, NOTE_B4, NOTE_DS5, NOTE_FS5, NOTE_A5, NOTE_B4, NOTE_DS5, NOTE_FS5, NOTE_A5, NOTE_DS6, 
+  NOTE_DS6, NOTE_CS6, NOTE_B5, NOTE_A5, NOTE_CS6, NOTE_B5, NOTE_A5, NOTE_GS5, NOTE_FS5, NOTE_GS5, NOTE_FS5, NOTE_DS5, NOTE_E5
+};
+
+int noteDurations[] = {
+  500, 250, 500, 500, 250, 250, 250, 250, 500, 750, 
+  500, 250, 500, 500, 250, 250, 250, 250, 
+  500, 500, 250, 500, 250, 500, 500, 250, 250, 250, 250, 500, 750, 
+  500, 250, 500, 500, 250, 250, 250, 250, 500, 500, 
+  125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 500, 
+  125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 500, 
+  125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 500, 
+  125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 500, 
+  125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 500, 
+  125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 500, 
+  125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 500, 
+  125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 1000
+};
 
 void Sound_Init(void)
 {
@@ -99,43 +130,9 @@ void Sound_Play_Notes(int num, uint32_t *pitches, uint32_t *durations)
 	Sound_Set_Enabled(0);
 }
 
-int melody[] = {
-  NOTE_GS4, NOTE_G4, NOTE_GS4, NOTE_B3, NOTE_GS4, NOTE_GS4, NOTE_FS4, NOTE_E4, NOTE_FS4, NOTE_DS4, 
-  NOTE_A4, NOTE_GS4, NOTE_A4, NOTE_FS4, NOTE_A4, NOTE_A4, NOTE_GS4, NOTE_FS4, NOTE_GS4, NOTE_E4, NOTE_B3, 
-  NOTE_GS4, NOTE_G4, NOTE_GS4, NOTE_E4, NOTE_GS4, NOTE_GS4, NOTE_FS4, NOTE_E4, NOTE_FS4, NOTE_DS4, 
-  NOTE_A4, NOTE_GS4, NOTE_A4, NOTE_FS4, NOTE_B3, NOTE_B3, NOTE_CS4, NOTE_DS4, NOTE_E4, NOTE_GS4, 
-  NOTE_E4, NOTE_GS4, NOTE_B4, NOTE_E5, NOTE_GS4, NOTE_B4, NOTE_E5, NOTE_GS5, NOTE_B4, NOTE_E5, NOTE_GS5, NOTE_B5, NOTE_GS5, 
-  NOTE_B5, NOTE_GS5, NOTE_E5, NOTE_B4, NOTE_GS5, NOTE_E5, NOTE_B4, NOTE_GS4, NOTE_GS5, NOTE_E5, NOTE_B4, NOTE_FS4, NOTE_B4, 
-  NOTE_FS4, NOTE_B4, NOTE_DS5, NOTE_FS5, NOTE_B4, NOTE_DS5, NOTE_FS5, NOTE_B5, NOTE_B4, NOTE_DS5, NOTE_FS5, NOTE_B5, NOTE_DS6, 
-  NOTE_DS6, NOTE_CS6, NOTE_B5, NOTE_A5, NOTE_DS6, NOTE_CS6, NOTE_B5, NOTE_A5, NOTE_CS6, NOTE_B5, NOTE_A5, NOTE_FS5, NOTE_E5, 
-  NOTE_E4, NOTE_GS4, NOTE_B4, NOTE_E5, NOTE_GS4, NOTE_B4, NOTE_E5, NOTE_GS5, NOTE_B4, NOTE_E5, NOTE_GS5, NOTE_B5, NOTE_GS5, 
-  NOTE_B5, NOTE_GS5, NOTE_E5, NOTE_B4, NOTE_GS5, NOTE_E5, NOTE_B4, NOTE_GS4, NOTE_E5, NOTE_B4, NOTE_GS4, NOTE_E5, NOTE_B4, 
-  NOTE_FS4, NOTE_B4, NOTE_DS5, NOTE_FS5, NOTE_B4, NOTE_DS5, NOTE_FS5, NOTE_A5, NOTE_B4, NOTE_DS5, NOTE_FS5, NOTE_A5, NOTE_DS6, 
-  NOTE_DS6, NOTE_CS6, NOTE_B5, NOTE_A5, NOTE_CS6, NOTE_B5, NOTE_A5, NOTE_GS5, NOTE_FS5, NOTE_GS5, NOTE_FS5, NOTE_DS5, NOTE_E5
-};
-
-int noteDurations[] = {
-  500, 250, 500, 500, 250, 250, 250, 250, 500, 750, 
-  500, 250, 500, 500, 250, 250, 250, 250, 
-  500, 500, 250, 500, 250, 500, 500, 250, 250, 250, 250, 500, 750, 
-  500, 250, 500, 500, 250, 250, 250, 250, 500, 500, 
-  125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 500, 
-  125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 500, 
-  125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 500, 
-  125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 500, 
-  125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 500, 
-  125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 500, 
-  125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 500, 
-  125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 125, 1000
-};
-
 int playSound = 1;
 float duration = 0;
 int note_index = 0;
-int curr_pitch = 10;
-int oscillation_period = 60;
-
-#if WHICH_MAIN == soundMain
 
 //static Sema4Type playSound1, playSound2;
 
@@ -160,7 +157,7 @@ void PlayBadSound(void)
 {
 	static int num_notes = 5;
 	static uint32_t pitches[] = {NOTE_C5, NOTE_NONE, NOTE_B4, NOTE_NONE, NOTE_A4};
-	static uint32_t durations[] = {50, 50, 50, 50, 100, 50};
+	static uint32_t durations[] = {50, 50, 50, 50, 100};
 	
 	//while (1)
 	//{
@@ -204,7 +201,7 @@ void Dummy(void)
 	}
 }
 
-void ThreadFunc(void)
+void BackgroundSong(void)
 {
 	do 
 	{
@@ -212,7 +209,6 @@ void ThreadFunc(void)
 			uint32_t lastOscillateTime = noteStartTime;
 			uint32_t duration = noteDurations[note_index];
 			int oscillation_state = 0;
-
 			// Set initial pitch
 			Sound_Set_Pitch(melody[note_index]);
 			Sound_Set_Enabled(1);
@@ -223,46 +219,17 @@ void ThreadFunc(void)
 					
 					if ((currTime - lastOscillateTime) >= oscillation_period)
 					{
+							OS_bWait(&buzzerFree);
 							oscillation_state ^= 0x01; 
 							Sound_Set_Pitch(melody[note_index] * (oscillation_state + 1));
-							
 							lastOscillateTime = currTime;
+							OS_bSignal(&buzzerFree);
 					}
 					//OS_Sleep(1);
-					//OS_Suspend();
+					OS_Suspend();
 			}
 
 			note_index = (note_index + 1)%145; // Move to next note after duration expires
 			Sound_Set_Enabled(0); // Turn off sound after melody finishes
-	} while(1);
+	} while(!playing_sound);
 }
-
-int main(void)
-{
-	OS_Init(); // initialize to 80 MHz
-	Sound_Init();
-	Sound_Set_Pitch(melody[0]); // Load generator pitch
-	
-	OS_AddThread(&ThreadFunc, 128, 3); // add thread
-	
-	//OS_InitSemaphore(&playSound1, 0);
-	//OS_InitSemaphore(&playSound2, 0);
-	
-	//OS_AddThread(&PlayGoodSound, 128, 1); // main thread
-	//OS_AddThread(&PlayBadSound, 128, 1); // main thread
-	OS_AddThread(&Dummy, 128, 3); // dummy foreground thread
-	
-	// Playing sound with buttons
-	// Seems to have a lot of issues
-	// Works fine when debugging breakpoints
-	// Sound may get stuck in middle
-	// or may not get played at all
-	// Multiple threads being added
-	// or old threads not dying
-	// due to GPIO_PortD_Handler and DebouncePD6/DebouncePD7
-	//OS_AddSW1Task(&Sound_SW1Push, 2); // button listener
-	//OS_AddSW2Task(&Sound_SW2Push, 2); // button listener
-	OS_Launch(TIME_2MS); // doesn't return
-	return 0;
-}
-#endif

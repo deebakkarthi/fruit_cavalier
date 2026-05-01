@@ -30,6 +30,7 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include "os.h"
 
 // Two-pointer implementation of the receive FIFO
 // can hold 0 to RXFIFOSIZE-1 elements
@@ -41,19 +42,24 @@ typedef struct {
 	uint16_t row, col;
 } cubeDataType;
 
+typedef struct {
+	cubeDataType container[CUBEFIFOSIZE];
+	cubeDataType *put_ptr;
+	cubeDataType *get_ptr;
+	Sema4Type lock;
+} CubeFifo;
+
 // initialize pointer FIFO
-void CubeFifo_Init(void);
+void CubeFifo_Init(CubeFifo *fifo);
 // add element to end of pointer FIFO
 // return RXFIFOSUCCESS if successful
-int CubeFifo_Put(cubeDataType *data);
+int CubeFifo_Put(CubeFifo *fifo, cubeDataType *data);
 // remove element from front of pointer FIFO
 // return RXFIFOSUCCESS if successful
-int CubeFifo_Get(cubeDataType *datapt);
-int CubeFifo_Front(cubeDataType *datapt);
-int CubeFifo_Back(cubeDataType *datapt);
-// number of elements in pointer FIFO
-// 0 to RXFIFOSIZE-1
-uint32_t CubeFifo_Size(void);
-bool CubeFifo_Equals(const cubeDataType *a, const cubeDataType *b);
+int CubeFifo_Get(CubeFifo *fifo, cubeDataType *datapt);
+int CubeFifo_Front(CubeFifo *fifo, cubeDataType *datapt);
+int CubeFifo_Back(CubeFifo *fifo, cubeDataType *datapt);
+uint32_t CubeFifo_Size(CubeFifo *fifo);
+bool CubeDataType_Equals(const cubeDataType *a, const cubeDataType *b);
 
 #endif //  __FIFO_H__

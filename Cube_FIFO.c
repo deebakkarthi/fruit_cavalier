@@ -30,90 +30,87 @@
 // Two-pointer implementation of the receive FIFO
 // can hold 0 to RXFIFOSIZE-1 elements
 
-cubeDataType volatile *CubePutPt; // put next
-cubeDataType volatile *CubeGetPt; // get next
-cubeDataType static CubeFifo[CUBEFIFOSIZE];
-Sema4Type CubeFifoAvailable;
-
 // initialize pointer FIFO
-void CubeFifo_Init(void)
+void CubeFifo_Init(CubeFifo *fifo)
 {
 	long sr;
 	sr = StartCritical(); // make atomic
-	OS_InitSemaphore(&CubeFifoAvailable, 0);
-	CubePutPt = CubeGetPt = &CubeFifo[0]; // Empty
+	OS_InitSemaphore(&(fifo->lock), 0);
+	fifo->put_ptr = fifo->get_ptr = &(fifo->container[0]); // Empty
 	EndCritical(sr);
 }
+
 // add element to end of pointer FIFO
 // return RXFIFOSUCCESS if successful
-int CubeFifo_Put(cubeDataType *data)
+int CubeFifo_Put(CubeFifo *fifo, cubeDataType *data)
 {
-	cubeDataType volatile *nextPutPt;
-	nextPutPt = CubePutPt + 1;
-	if (nextPutPt == &CubeFifo[CUBEFIFOSIZE]) {
-		nextPutPt = &CubeFifo[0]; // wrap
+	cubeDataType *next_put_ptr;
+	next_put_ptr = fifo->put_ptr + 1;
+	if (next_put_ptr == &(fifo->container[CUBEFIFOSIZE])) {
+		next_put_ptr = &(fifo->container[0]); // wrap
 	}
-	if (nextPutPt == CubeGetPt) {
+	if (next_put_ptr == fifo->get_ptr) {
 		return (CUBEFIFOFAIL); // Failed, fifo full
 	} else {
-		CubePutPt->row = data->row;
-		CubePutPt->col = data->col;
-		CubePutPt = nextPutPt; // Success, update
-		OS_Signal(&CubeFifoAvailable);
+		fifo->put_ptr->row = data->row;
+		fifo->put_ptr->col = data->col;
+		fifo->put_ptr = next_put_ptr; // Success, update
+		OS_Signal(&fifo->lock);
 		return (CUBEFIFOSUCCESS);
 	}
 }
+
 // remove element from front of pointer FIFO
 // return RXFIFOSUCCESS if successful
-int CubeFifo_Get(cubeDataType *datapt)
+int CubeFifo_Get(CubeFifo *fifo, cubeDataType *datapt)
 {
-	OS_Wait(&CubeFifoAvailable);
+	OS_Wait(&(fifo->lock));
 	// Empty
-	*datapt = *(CubeGetPt++);
-	if (CubeGetPt == &CubeFifo[CUBEFIFOSIZE]) {
-		CubeGetPt = &CubeFifo[0]; // wrap
+	*datapt = *(fifo->get_ptr++);
+	if (fifo->get_ptr == &(fifo->container[CUBEFIFOSIZE])) {
+		fifo->get_ptr = &(fifo->container[0]); // wrap
 	}
 	return (CUBEFIFOSUCCESS);
 }
 // check element from back of pointer FIFO
 // return RXFIFOSUCCESS if successful
-int CubeFifo_Front(cubeDataType *datapt)
+int CubeFifo_Front(CubeFifo *fifo, cubeDataType *datapt)
 {
-	// OS_Wait(&CubeFifoAvailable);
-	if (CubeGetPt == CubeFifo && CubeGetPt == CubeFifo) {
+	if (fifo->get_ptr == fifo->container &&
+	    fifo->put_ptr == fifo->container) {
 		return CUBEFIFOFAIL;
 	}
-	datapt->col = CubeGetPt->col;
-	datapt->row = CubeGetPt->row;
+	datapt->col = fifo->get_ptr->col;
+	datapt->row = fifo->get_ptr->row;
 	return CUBEFIFOSUCCESS;
-	// OS_Signal(&CubeFifoAvailable); // Did not consume
 }
 // check element from back of pointer FIFO
 // return RXFIFOSUCCESS if successful
-int CubeFifo_Back(cubeDataType *datapt)
+int CubeFifo_Back(CubeFifo *fifo, cubeDataType *datapt)
 {
 	// OS_Wait(&CubeFifoAvailable);
-	if (CubeGetPt == CubeFifo && CubeGetPt == CubeFifo) {
+	if (fifo->get_ptr == fifo->container &&
+	    fifo->put_ptr == fifo->container) {
 		return CUBEFIFOFAIL;
 	}
-	datapt->col = CubePutPt->col;
-	datapt->row = CubePutPt->row;
+	datapt->col = fifo->put_ptr->col;
+	datapt->row = fifo->put_ptr->row;
 	return CUBEFIFOSUCCESS;
-	// OS_Signal(&CubeFifoAvailable); // Did not consume
 }
 // number of elements in pointer FIFO
 // 0 to RXFIFOSIZE-1
-uint32_t CubeFifo_Size(void)
+uint32_t CubeFifo_Size(CubeFifo *fifo)
 {
-	if (CubePutPt < CubeGetPt) {
-		return ((uint32_t)(CubePutPt - CubeGetPt +
-				   (CUBEFIFOSIZE * sizeof(cubeDataType))) /
-			sizeof(cubeDataType));
+	if (fifo->put_ptr < fifo->get_ptr) {
+		return (fifo->put_ptr - fifo->get_ptr +
+			sizeof(fifo->container)) /
+		       sizeof(cubeDataType);
 	}
-	return ((uint32_t)(CubePutPt - CubeGetPt) / sizeof(cubeDataType));
+	return ((uint32_t)(fifo->put_ptr - fifo->get_ptr) /
+		sizeof(cubeDataType));
 }
 
-bool CubeFifo_Equals(const cubeDataType *a, const cubeDataType *b)
+bool CubeDataType_Equals(const cubeDataType *a, const cubeDataType *b)
 {
 	return (a->col == b->col && a->row == b->row);
 }

@@ -364,7 +364,8 @@ void pthread_cube_update_(size_t index)
 	if (!cube_hit_status[index]) {
 		lifetimes[index]--;
 		if (lifetimes[index] == 0) {
-			hearts--;
+			hearts = hearts -1 <= 0 ? 0 : hearts - 1;
+
 			OS_AddThread(&fthread_play_bad_sound, 128, 4);
 		}
 	}

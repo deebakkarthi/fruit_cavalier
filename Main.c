@@ -51,6 +51,7 @@ Sema4Type game_over_done;
 Sema4Type crosshair_render_done;
 Sema4Type gutter_render_done;
 Sema4Type cube_render_done;
+Sema4Type background_song_done;
 
 Sema4Type pos_free;
 int32_t curr_pos[2];
@@ -281,11 +282,6 @@ void pthread_cube_update(void)
 	lastUpdate.row = score;
 	lastUpdate.col = hearts;
 	CubeFifo_Put(&lastUpdate);
-	
-	if (score == 0)
-	{
-		OS_AddThread(&fthread_play_bad_sound, 128, 1);
-	}
 }
 
 // Button 1 push handler (toggle help menu)
@@ -339,6 +335,7 @@ void game_init(void)
 	OS_InitSemaphore(&crosshair_render_done, 0);
 	OS_InitSemaphore(&gutter_render_done, 0);
 	OS_InitSemaphore(&cube_render_done, 0);
+	OS_InitSemaphore(&background_song_done, 0);
 
 	// score = 0;
 	for (size_t i = 0; i < ARR_SIZE(lifetimes); i++) {
@@ -351,6 +348,7 @@ void game_init(void)
 	OS_AddThread(&fthread_crosshair_render, 128, 4);
 	OS_AddThread(&fthread_gutter_render, 128, 4);
 	OS_AddThread(&fthread_cube_render, 128, 4);
+	OS_AddThread(&fthread_play_background_song, 128, 5);
 }
 
 //******************* Main Function**********
@@ -367,7 +365,6 @@ int main(void)
 	// 2 kHz real time sampling of PD3
 	OS_AddSW1Task(&SW1Push, 4);
 	OS_AddSW2Task(&SW2Push, 4);
-	OS_AddThread(&fthread_play_background_song, 128, 5);
 	OS_AddPeriodicThread(&pthread_crosshair_update, PERIOD, 3);
 	OS_AddPeriodicThread(&pthread_cube_update, TIME_1S, 3);
 

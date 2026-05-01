@@ -3,6 +3,7 @@
 // Team Epsilon 4/29/2026
 
 #include <float.h>
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "config.h"
@@ -14,7 +15,6 @@
 #include "tone_pitch.h"
 
 Sema4Type buzzerFree;
-int playing_sound = 0;
 
 // Sound Effects
 
@@ -239,9 +239,10 @@ void fthread_play_background_song(void)
 					OS_Suspend();
 			}
 
-			note_index = (note_index + 1)%145; // Move to next note after duration expires
+			note_index = (note_index + 1) % 145; // Move to next note after duration expires
 			Sound_Set_Enabled(0); // Turn off sound after melody finishes
-	} while(!playing_sound);
+	} while(running);
+	OS_Kill();
 }
 
 #if WHICH_MAIN == soundMain

@@ -5,6 +5,7 @@
 #ifndef _GAME_H
 #define _GAME_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 // Font constants
@@ -94,6 +95,8 @@
 #define CROSSHAIR_YMAX (127 - FONT_HEIGHT - CROSSHAIR_ARM_LEN)
 
 // Game States
+
+extern bool running;
 
 /*
  * The start menu state

@@ -19,27 +19,27 @@ Sema4Type buzzerFree;
 // Sound Effects
 
 static const uint32_t pitches1[] = {
-	NOTE_NONE, NOTE_C5, NOTE_NONE, NOTE_C5, NOTE_NONE, NOTE_G5, NOTE_NONE
+	NOTE_NONE, NOTE_GS5, NOTE_NONE, NOTE_C6, NOTE_NONE
 };
 static const uint32_t durations1[] = {
-	150, 50, 50, 50, 50, 100, 150
+	150, 50, 50, 200, 150
 };
 
 static const soundEffect goodSoundEffect = {
-	.num_notes = 7,
+	.num_notes = 5,
 	.pitches = (uint32_t *)pitches1,
 	.durations = (uint32_t *)durations1,
 };
 
 static const uint32_t pitches2[] = {
-	NOTE_NONE, NOTE_C5, NOTE_NONE, NOTE_C5, NOTE_NONE, NOTE_G5, NOTE_NONE
+	NOTE_NONE, NOTE_C5, NOTE_NONE, NOTE_A4, NOTE_NONE
 };
 static const uint32_t durations2[] = {
-	150, 50, 50, 50, 50, 100, 150
+	150, 50, 50, 200, 150
 };
 
 static const soundEffect badSoundEffect = {
-	.num_notes = 7,
+	.num_notes = 5,
 	.pitches = (uint32_t *)pitches2,
 	.durations = (uint32_t *)durations2,
 };
